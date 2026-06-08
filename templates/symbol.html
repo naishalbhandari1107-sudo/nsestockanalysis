@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}{{ symbol }} Analysis - NSE Analytics{% endblock %}
+
+{% block content %}
+<div class="space-y-4 pb-20">
+    
+    <!-- Analysis Control Center -->
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-premium overflow-hidden sticky top-0 z-30">
+        <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center text-lg text-white font-black shadow-lg shadow-slate-900/10">
+                    {{ symbol[0] if symbol else 'S' }}
+                </div>
+                <div>
+                    <h1 class="text-lg font-black text-slate-900 tracking-tight leading-tight">{{ symbol }}</h1>
+                    <div id="decisionBadge" class="inline-flex items-center text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md">
+                        Awaiting Analysis
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-100">
+                <div class="flex flex-col px-2">
+                    <label class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Strategy</label>
+                    <select id="analysisIndicator" class="bg-transparent text-[11px] font-black text-slate-800 outline-none cursor-pointer min-w-[100px]">
+                        <option value="">Select</option>
+                    </select>
+                </div>
+                <div class="w-px h-6 bg-slate-200"></div>
+                <div class="flex flex-col px-2">
+                    <label class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Expected Rise</label>
+                    <input type="number" id="analysisTarget" class="bg-transparent text-[11px] font-black text-slate-800 w-8 outline-none" value="5" step="0.5">
+                </div>
+                <div class="w-px h-6 bg-slate-200"></div>
+                <div class="flex flex-col px-2">
+                    <label class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Days</label>
+                    <input type="number" id="analysisDays" class="bg-transparent text-[11px] font-black text-slate-800 w-8 outline-none" value="20">
+                </div>
+                <button id="analyzeBtn" class="bg-primary text-white font-black text-[10px] px-5 py-2 rounded-xl hover:bg-primary-dark shadow-md shadow-primary/20 transition-all active:scale-95">
+                    ANALYZE
+                </button>
+            </div>
+            
+            <!-- Hidden Analysis State Fields -->
+            <input type="hidden" id="analysisFromDate" value="">
+            <input type="hidden" id="analysisToDate" value="">
+            <div id="analysisLoading" style="display:none;"></div>
+            <div id="analysisResult" style="display:none;"></div>
+        </div>
+
+        <!-- Real-time Stats Bar (Shown after analysis) -->
+        <div id="symStatsBar" class="bg-slate-50 border-t border-slate-100 px-4 py-2 hidden flex-wrap items-center gap-6">
+            <div class="flex flex-col">
+                <span class="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Total</span>
+                <span id="aTotal" class="text-xs font-black text-slate-900">-</span>
+            </div>
+            <div class="flex flex-col">
+                <span class="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Done</span>
+                <span id="aCompleted" class="text-xs font-black text-slate-900">-</span>
+            </div>
+            <div class="flex flex-col">
+                <span class="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Rise</span>
+                <span id="aSuccess" class="text-xs font-black text-emerald-500">-</span>
+            </div>
+            <div class="flex flex-col">
+                <span class="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Ratio</span>
+                <span id="aRate" class="text-xs font-black text-slate-900">-</span>
+            </div>
+            <div class="flex flex-col">
+                <span class="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Average</span>
+                <span id="aTotalPL" class="text-xs font-black">-</span>
+            </div>
+            <div class="flex-1 flex justify-end">
+                <div id="recommendationText" class="text-[9px] font-bold text-slate-500 bg-white px-3 py-1.5 rounded-lg border border-slate-100 italic">
+                    Analysis results will appear here.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Main Chart Area -->
+        <div class="lg:col-span-2 space-y-8">
+            <!-- Historical Signals Table -->
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-soft overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-50 flex items-center justify-between">
+                    <h3 class="text-sm font-black text-slate-900">Historical Performance</h3>
+                    <button id="rawDataBtn" onclick="toggleRawData()" class="text-[9px] font-black text-primary uppercase tracking-widest hover:underline transition-all">
+                        View Raw Signal Log ↓
+                    </button>
+                </div>
+                <div id="rawDataCard" class="hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full data-table">
+                            <thead>
+                                <tr class="bg-slate-900 text-[10px] font-black text-white uppercase tracking-widest">
+                                    <th class="py-2 px-4 text-left border-b border-slate-800">Date</th>
+                                    <th class="py-2 px-3 text-left border-b border-slate-800">Price</th>
+                                    <th class="py-2 px-3 text-center border-b border-slate-800">Status</th>
+                                    <th class="py-2 px-3 text-center border-b border-slate-800">Expected Rise</th>
+                                    <th class="py-2 px-3 text-center border-b border-slate-800">Days</th>
+                                    <th class="py-2 px-3 text-center border-b border-slate-800">Outcome</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detailsTableBody" class="divide-y divide-slate-50">
+                                <tr><td colspan="6" class="py-10 text-center text-slate-400 font-bold italic text-sm">Analyze a strategy to load historical signals</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-soft p-4">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-sm font-black text-slate-900 flex items-center gap-2">
+                        <span class="w-1.5 h-1.5 bg-primary rounded-full"></span>
+                        Price Intelligence
+                    </h3>
+                    <div class="flex items-center gap-1.5 bg-slate-50 p-1 rounded-xl border border-slate-100">
+                        <select id="smaSelect" class="bg-white border border-slate-200 rounded-md text-[9px] font-bold px-1.5 py-0.5 outline-none focus:border-primary transition-colors"><option value="">SMA</option></select>
+                        <select id="rsiSelect" class="bg-white border border-slate-200 rounded-md text-[9px] font-bold px-1.5 py-0.5 outline-none focus:border-primary transition-colors"><option value="">RSI</option></select>
+                        <select id="bbSelect" class="bg-white border border-slate-200 rounded-md text-[9px] font-bold px-1.5 py-0.5 outline-none focus:border-primary transition-colors"><option value="">BB</option></select>
+                        <select id="macdSelect" class="bg-white border border-slate-200 rounded-md text-[9px] font-bold px-1.5 py-0.5 outline-none focus:border-primary transition-colors"><option value="">MACD</option></select>
+                        <select id="stochSelect" class="bg-white border border-slate-200 rounded-md text-[9px] font-bold px-1.5 py-0.5 outline-none focus:border-primary transition-colors"><option value="">STOCH</option></select>
+                        <button id="updateChartBtn" class="bg-slate-900 text-white text-[8px] font-black px-3 py-1 rounded-lg hover:bg-primary transition-colors">UPDATE</button>
+                    </div>
+                </div>
+
+                <!-- Chart Containers -->
+                <div class="space-y-3">
+                    <div class="relative group">
+                        <div id="priceChart" class="w-full h-[420px] rounded-2xl overflow-hidden border border-slate-50"></div>
+                        <div class="absolute top-3 left-3 flex gap-1 z-10">
+                            <button onclick="zoomChart('priceChart', 0.6)" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">+</button>
+                            <button onclick="zoomChart('priceChart', 1.6)" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">-</button>
+                            <button onclick="resetChart('priceChart')" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">⟳</button>
+                        </div>
+                    </div>
+                    <div class="relative group">
+                        <div id="bbChart" class="w-full h-[240px] rounded-2xl overflow-hidden border border-slate-50 bg-slate-50/20"></div>
+                        <div class="absolute top-3 left-3 flex gap-1 z-10">
+                            <button onclick="zoomChart('bbChart', 0.6)" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">+</button>
+                            <button onclick="zoomChart('bbChart', 1.6)" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">-</button>
+                            <button onclick="resetChart('bbChart')" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">⟳</button>
+                        </div>
+                    </div>
+                    <div class="relative group">
+                        <div id="rsiChart" class="w-full h-[200px] rounded-2xl overflow-hidden border border-slate-50 bg-slate-50/20"></div>
+                        <div class="absolute top-3 left-3 flex gap-1 z-10">
+                            <button onclick="zoomChart('rsiChart', 0.6)" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">+</button>
+                            <button onclick="zoomChart('rsiChart', 1.6)" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">-</button>
+                            <button onclick="resetChart('rsiChart')" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">⟳</button>
+                        </div>
+                    </div>
+                    <div class="relative group">
+                        <div id="macdChart" class="w-full h-[240px] rounded-2xl overflow-hidden border border-slate-50 bg-slate-50/20"></div>
+                        <div class="absolute top-3 left-3 flex gap-1 z-10">
+                            <button onclick="zoomChart('macdChart', 0.6)" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">+</button>
+                            <button onclick="zoomChart('macdChart', 1.6)" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">-</button>
+                            <button onclick="resetChart('macdChart')" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">⟳</button>
+                        </div>
+                    </div>
+                    <div class="relative group">
+                        <div id="stochChart" class="w-full h-[240px] rounded-2xl overflow-hidden border border-slate-50 bg-slate-50/20"></div>
+                        <div class="absolute top-3 left-3 flex gap-1 z-10">
+                            <button onclick="zoomChart('stochChart', 0.6)" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">+</button>
+                            <button onclick="zoomChart('stochChart', 1.6)" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">-</button>
+                            <button onclick="resetChart('stochChart')" class="w-7 h-7 bg-slate-800 text-white rounded-md shadow-lg text-xs font-bold hover:bg-primary transition-all">⟳</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Components -->
+        <div class="space-y-8">
+            <!-- Market Insights / News -->
+            <div class="bg-white border border-slate-200 rounded-[2.5rem] shadow-soft p-8">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-black text-slate-900 italic">Market Pulse</h3>
+                    <button id="loadNewsBtn" class="text-primary hover:text-primary-dark transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    </button>
+                </div>
+                
+                <div id="newsLoading" class="hidden py-10 text-center">
+                    <div class="w-8 h-8 border-3 border-slate-100 border-t-primary rounded-full animate-spin mx-auto mb-3"></div>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Scanning headlines...</p>
+                </div>
+
+                <div id="newsContainer" class="space-y-4">
+                    <!-- Skeletons -->
+                    <div class="space-y-4 animate-pulse" id="newsPlaceholder">
+                        <div class="h-20 bg-slate-50 rounded-2xl"></div>
+                        <div class="h-20 bg-slate-50 rounded-2xl"></div>
+                        <div class="h-20 bg-slate-50 rounded-2xl"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Integration Scripts -->
+<script>
+    window.SYMBOL = "{{ symbol }}";
+    const SYMBOL = window.SYMBOL;
+
+    function toggleRawData() {
+        const card = document.getElementById('rawDataCard');
+        const btn  = document.getElementById('rawDataBtn');
+        const isHidden = card.classList.contains('hidden');
+        if (isHidden) {
+            card.classList.remove('hidden');
+            card.classList.add('animate-in', 'fade-in', 'slide-in-from-top-4');
+            btn.textContent = 'Hide Raw Signal Log ✕';
+        } else {
+            card.classList.add('hidden');
+            btn.textContent = 'View Raw Signal Log ↓';
+        }
+    }
+
+    function zoomChart(chartId, factor) {
+        const chart = window[chartId];
+        if (!chart) return;
+        const ts = chart.timeScale();
+        const range = ts.getVisibleLogicalRange();
+        if (!range) return;
+        const mid = (range.from + range.to) / 2;
+        const half = (range.to - range.from) / 2 * factor;
+        ts.setVisibleLogicalRange({ from: mid - half, to: mid + half });
+    }
+
+    function resetChart(chartId) {
+        const chart = window[chartId];
+        if (chart) chart.timeScale().fitContent();
+    }
+</script>
+{% endblock %}

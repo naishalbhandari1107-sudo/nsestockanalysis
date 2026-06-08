@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-YM9BBH3L89"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-YM9BBH3L89');
+</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}NSE Stock Analysis{% endblock %}</title>
+    
+    <link href="/static/dist/tailwind.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="/static/img/varee.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="/static/theme.css?v=4.0">
+    {% if request.path not in ['/login', '/register', '/reset-password'] %}
+    <link rel="stylesheet" href="/static/chatbot.css?v=1.0">
+    {% endif %}
+    <script src="/static/lightweight-charts.js"></script>
+    
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+
+        /* Sidebar active & hover — fully contained, no edge bleed */
+        .sidebar-link {
+            border-radius: 10px;
+            transition: background 0.15s, color 0.15s;
+            position: relative;
+        }
+        .sidebar-link:hover {
+            background: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+        .sidebar-link:hover span { opacity: 1 !important; }
+        .sidebar-item-active {
+            background: rgba(0, 208, 156, 0.12) !important;
+            color: #00D09C !important;
+            font-weight: 800;
+            border-radius: 10px;
+        }
+        .sidebar-item-active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 20%;
+            height: 60%;
+            width: 3px;
+            background: #00D09C;
+            border-radius: 0 3px 3px 0;
+        }
+        .sidebar-item-active span { opacity: 1 !important; }
+
+        /* Collapsed icon-rail */
+        #sidebar.sidebar-collapsed .sidebar-link {
+            justify-content: center;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            margin: 0 6px;
+            width: calc(100% - 12px);
+            box-sizing: border-box;
+        }
+        #sidebar.sidebar-collapsed .sidebar-item-active::before {
+            display: none;
+        }
+        #sidebarLogo { transition: opacity 0.2s ease; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
+
+        /* ── Global Table Fix: compact font, no gaps, clean borders ── */
+        .data-table { border-collapse: collapse !important; border-spacing: 0 !important; }
+        .data-table td, .data-table th { font-size: 11px !important; padding: 5px 8px !important; line-height: 1.3 !important; }
+        .data-table thead th { font-size: 9px !important; padding: 6px 8px !important; font-weight: 900 !important; }
+        .data-table tbody td { border-bottom: 1px solid #f1f5f9 !important; }
+        .data-table tbody tr:last-child td { border-bottom: none !important; }
+        .data-table tbody tr:hover td { background: rgba(248,250,252,0.6) !important; }
+        /* Override text-sm (14px) inside table cells */
+        .data-table td span, .data-table td div, .data-table td a { font-size: 11px !important; }
+        /* Keep badge pills readable */
+        .data-table td .px-3.py-1, .data-table td .px-2.py-0\.5 { padding: 2px 6px !important; font-size: 10px !important; }
+        /* Company name stays slightly larger */
+        .data-table td .company-name, .data-table td [data-sym] { font-size: 12px !important; font-weight: 800 !important; }
+        /* Price chip */
+        .data-table td .text-emerald-600 { font-size: 10px !important; }
+        /* Indicator badge */
+        .data-table td .indicator-tag, .data-table td .indicator-badge { font-size: 9px !important; padding: 1px 5px !important; }
+        /* Action buttons stay same size */
+        .data-table td .btn-view, .data-table td button, .data-table td a.btn-view { font-size: 9px !important; }
+        .sidebar-link .tooltip {
+    position: absolute;
+    left: 110%;
+    top: 50%;
+    transform: translateY(-50%);
+    
+    background: #1e293b; /* dark slate */
+    color: #fff;
+    font-size: 12px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+}
+
+/* Arrow */
+.sidebar-link .tooltip::before {
+    content: "";
+    position: absolute;
+    left: -5px;
+    top: 50%;
+    transform: translateY(-50%);
+    border-width: 5px;
+    border-style: solid;
+    border-color: transparent #1e293b transparent transparent;
+}
+
+/* Show on hover */
+.sidebar-link:hover .tooltip {
+    opacity: 1;
+    left: 105%;
+}
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+
+{% if request.path not in ['/login', '/register', '/reset-password'] %}
+<body class="bg-bg-alt text-slate-900 min-h-screen flex flex-col antialiased">
+    <!-- Main Application Wrapper -->
+    <div class="flex h-screen overflow-hidden">
+{% else %}
+<body class="bg-bg-alt text-slate-900 min-h-screen antialiased">
+{% endif %}
+{% if request.path not in ['/login', '/register', '/reset-password'] %}
+        
+        <!-- Sidebar Navigation (Collapsible) -->
+        <aside id="sidebar" class="flex w-64 bg-white border-r border-slate-200 flex-col z-40 flex-shrink-0 h-full sticky top-0" style="transition: width 0.3s ease; overflow: clip;">
+            <div class="h-16 flex items-center px-3 gap-2 border-b border-slate-50">
+                <!-- Hamburger lives here now (Gmail-style) -->
+                <button id="sidebarToggle" class="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 transition-all flex-shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+                <a href="/" class="flex items-center gap-2 overflow-hidden" id="sidebarLogo">
+                    <img src="/static/img/varee.png" alt="Varee" class="h-8 w-auto object-contain flex-shrink-0">
+                    <span class="text-lg font-black tracking-tighter whitespace-nowrap" style="color:#2d3ab1">SMT</span>
+                </a>
+            </div>
+
+            <div class="flex-1 overflow-y-auto py-6 px-3 space-y-6">
+                <div>
+                    <p class="sidebar-section-title text-[8px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-2">Navigation</p>
+                    <nav class="space-y-0.5">
+                        <a href="/" target="app_dashboard" data-path="/" class="sidebar-link flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-500 transition-all group">
+                            <span class="text-base opacity-60 group-hover:opacity-100 flex-shrink-0">🏠</span><span class="sidebar-label"> Dashboard</span>
+                        </a>
+                        <a href="/best-picks" target="app_best_picks" data-tip="Historically best indicator for a company for today" data-path="/best-picks" class="sidebar-link flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-500 transition-all group">
+                            <span class="text-base opacity-60 group-hover:opacity-100 flex-shrink-0">🎯</span><span class="sidebar-label"> Best Indicator</span>
+                        </a>
+                        <a href="/portfolio" target="app_portfolio" data-path="/portfolio" class="sidebar-link flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-500 transition-all group">
+                            <span class="text-base opacity-60 group-hover:opacity-100 flex-shrink-0">📁</span><span class="sidebar-label"> My Portfolio</span>
+                        </a>
+                        <a href="/strategies" target="app_strategies" data-path="/strategies" class="sidebar-link flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-500 transition-all group">
+                            <span class="text-base opacity-60 group-hover:opacity-100 flex-shrink-0">⚡</span><span class="sidebar-label"> Best Strategies</span>
+                        </a>
+                    </nav>
+                </div>
+
+                <div>
+                    <p class="sidebar-section-title text-[8px] font-bold text-slate-400 uppercase tracking-widest px-4 mb-2">Systems</p>
+                    <nav class="space-y-0.5">
+                        <a href="/advanced-scanner" target="app_scanner" data-path="/advanced-scanner" class="sidebar-link flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-500 transition-all group">
+                            <span class="text-base opacity-60 group-hover:opacity-100 flex-shrink-0">🔍</span><span class="sidebar-label"> Historical Signals</span>
+                        </a>
+                        <a href="/performance" target="app_performance" data-path="/performance" class="sidebar-link flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-500 transition-all group">
+                            <span class="text-base opacity-60 group-hover:opacity-100 flex-shrink-0">📈</span><span class="sidebar-label"> Latest Pick Signals</span>
+                        </a>
+                        <a href="/sell-signals" target="app_sell_signals" data-path="/sell-signals" class="sidebar-link flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-500 transition-all group">
+                            <span class="text-base opacity-60 group-hover:opacity-100 flex-shrink-0">📉</span><span class="sidebar-label"> Latest Left Out Signals</span>
+                        </a>
+                        <a href="/common-signals" target="app_common_signals" data-path="/common-signals" class="sidebar-link flex items-center gap-2.5 px-3.5 py-2 rounded-lg text-xs font-bold text-slate-500 transition-all group">
+                            <span class="text-base opacity-60 group-hover:opacity-100 flex-shrink-0">🔄</span><span class="sidebar-label"> Common Signals</span>
+                        </a>
+
+                    </nav>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Right Side Content Area -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+            
+            <!-- Global Header -->
+            <header class="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 md:px-8 flex items-center gap-3 sticky top-0 z-[60]">
+
+                <!-- Omni Search (Desktop) -->
+                <div class="hidden md:block flex-1 max-w-lg">
+                    <div class="relative group">
+                        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary transition-colors text-sm">🔍</span>
+                        <input type="text" id="globalSearch" 
+                            class="w-full bg-slate-100/50 border-transparent focus:bg-white focus:border-slate-300 rounded-xl py-2 pl-12 pr-10 text-[11px] font-semibold transition-all outline-none focus:ring-0"
+                            placeholder="Search Assets... (Ctrl + K)" autocomplete="off">
+                        <button id="clearGlobalSearch" class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 bg-slate-200 hover:bg-slate-300 text-slate-600 rounded-full text-[10px] hidden flex items-center justify-center transition-all">✕</button>
+                        <div id="globalSearchResults" class="absolute top-[calc(100%+0.5rem)] w-full bg-white border border-slate-200 rounded-xl shadow-premium overflow-hidden hidden z-50"></div>
+                    </div>
+                </div>
+
+                <!-- User Actions & Auth -->
+                <div class="flex items-center gap-3 ml-auto flex-shrink-0">
+                    <!-- Notification Bell (Cosmetic) -->
+                    <!-- <button class="w-9 h-9 flex items-center justify-center bg-slate-100 rounded-xl text-slate-500 hover:bg-slate-200 transition-all relative">
+                        <span class="text-base">🔔</span>
+                        <span class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+                    </button>
+
+                    <div id="authButtons" class="hidden md:flex items-center gap-2">
+                        <a href="/login" class="px-4 py-2 text-xs font-bold text-slate-600 hover:text-primary transition-colors">Login</a>
+                        <a href="/register" class="px-5 py-2 text-xs font-black bg-slate-900 text-white rounded-xl hover:bg-primary transition-all">Join</a>
+                    </div> -->
+
+                    <div id="userMenu" class="hidden items-center gap-3 bg-slate-50 pl-4 pr-1.5 py-1.5 rounded-xl border border-slate-200">
+                        <div class="flex flex-col items-end">
+                            <span id="userName" class="text-[10px] font-black text-slate-900 uppercase tracking-wider leading-none">User</span>
+                            <span id="userEmail" class="text-[9px] text-slate-400 font-bold">user@example.com</span>
+                        </div>
+                        <button id="logoutBtn" class="p-1.5 hover:bg-red-50 rounded-lg text-slate-400 hover:text-red-500 transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <main class="flex-1 overflow-y-auto bg-slate-50/50 relative">
+                <div id="notificationContainer" class="fixed top-24 right-8 z-[100] flex flex-col gap-3"></div>
+                
+                <div class="max-w-[1600px] mx-auto py-4 md:py-6 lg:py-8 px-0 pb-8">
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+        </div>
+    </div>
+{% endif %}
+
+    <!-- Mobile Navigation Bar removed (UI is already responsive) -->
+
+    <!-- Global Scripts -->
+    <script src="/static/script.js?v=5.19"></script>
+
+    <!-- Authentication logic (Original preserved and refined) -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const authButtons = document.getElementById('authButtons');
+        const userMenu = document.getElementById('userMenu');
+        const userName = document.getElementById('userName');
+        const userEmail = document.getElementById('userEmail');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        checkAuthStatus();
+
+        logoutBtn.addEventListener('click', function() {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('user_data');
+            document.cookie = 'access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+            window.location.href = '/login';
+        });
+
+        function checkAuthStatus() {
+            const token = localStorage.getItem('access_token');
+            const userData = localStorage.getItem('user_data');
+            if (token && userData) {
+                try {
+                    const user = JSON.parse(userData);
+                    showUserMenu(user);
+                    fetch('/api/auth/me', { headers: { 'Authorization': `Bearer ${token}` } })
+                    .then(r => { if (r.status === 401 || r.status === 403) { clearAuth(); window.location.href = '/login'; } });
+                } catch (e) { clearAuth(); window.location.href = '/login'; }
+            } else { showAuthButtons(); }
+        }
+
+        function showUserMenu(user) {
+            if (authButtons) authButtons.classList.add('hidden');
+            if (userMenu) userMenu.classList.remove('hidden');
+            if (userMenu) userMenu.classList.add('flex');
+            if (userName) userName.textContent = user.name;
+            if (userEmail) userEmail.textContent = user.email;
+        }
+
+        function showAuthButtons() {
+            if (authButtons) authButtons.classList.remove('hidden');
+            if (authButtons) authButtons.classList.add('flex');
+            if (userMenu) userMenu.classList.add('hidden');
+        }
+
+        function clearAuth() {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('user_data');
+            document.cookie = 'access_token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+            showAuthButtons();
+        }
+
+        // Global Fetch Interceptor for Auth + shared timeout wrapper
+        const originalFetch = window.fetch;
+
+        function wrapWithTimeout(resource, options = {}, timeout = 8 * 60 * 1000) {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), timeout);
+            const signal = options.signal;
+            if (signal) {
+                if (signal.aborted) controller.abort();
+                else signal.addEventListener('abort', () => controller.abort(), { once: true });
+            }
+            const mergedOptions = { ...options, signal: controller.signal };
+            return originalFetch(resource, mergedOptions)
+                .finally(() => clearTimeout(timeoutId));
+        }
+
+        window.fetchWithTimeout = wrapWithTimeout;
+
+        window.fetch = function(url, options = {}) {
+            const token = localStorage.getItem('access_token');
+            if (token && typeof url === 'string' && url.startsWith('/api/')) {
+                options.headers = options.headers || {};
+                options.headers['Authorization'] = `Bearer ${token}`;
+                return wrapWithTimeout(url, options).then(async response => {
+                    const contentType = response.headers.get('content-type');
+                    if (!contentType?.includes('application/json')) {
+                        const text = await response.text();
+                        console.error(`Non-JSON response from ${url} (${response.status}):`, text.slice(0, 300));
+                        throw new Error(
+                            response.status === 504 ? 'Request timed out (server took too long). Please try again.' :
+                            response.status === 503 ? 'Server is unavailable. Please wait and retry.' :
+                            response.status === 502 ? 'Server error (502). The API may have crashed.' :
+                            `Server returned an error page instead of JSON (HTTP ${response.status}).`
+                        );
+                    }
+                    return response;
+                });
+            }
+            return originalFetch(url, options);
+        };
+    });
+    </script>
+    
+    <!-- AI Chatbot (Original preserved) -->
+    <script>
+    if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/register')) {
+        const s = document.createElement('script');
+        s.src = '/static/chatbot.js?v=1.3';
+        s.async = false;
+        document.body.appendChild(s);
+    }
+    </script>
+
+    <!-- Company Tooltip -->
+    <div id="symTooltip" style="position:fixed;pointer-events:none;display:none;z-index:9999;background:#0f172a;color:#fff;padding:5px 10px;border-radius:8px;font-size:11px;font-weight:700;box-shadow:0 4px 20px rgba(0,0,0,0.3);max-width:285px;line-height:1.4;border:1px solid rgba(255,255,255,0.1);white-space:nowrap;"></div>
+    <script>
+    (function() {
+        var names = {};
+        var tip = document.getElementById('symTooltip');
+        var activeEl = null;
+        var showTimer = null;
+
+        // Load company names once
+        fetch('/api/company-names').then(function(r){ return r.json(); }).then(function(d){ names = d; }).catch(function(){});
+
+        function showTip(el, x, y) {
+            var sym = el.getAttribute('data-sym');
+            if (!sym) return;
+            var name = names[sym] || names['NSE:' + sym];
+            if (!name || name === sym) return; // no tooltip if same as symbol
+            tip.textContent = name;
+            tip.style.display = 'block';
+            moveTip(x, y);
+        }
+
+        function moveTip(x, y) {
+            var pad = 14;
+            var tw = tip.offsetWidth;
+            var th = tip.offsetHeight;
+            var lx = x + pad;
+            var ly = y + pad;
+            if (lx + tw > window.innerWidth - pad) lx = x - tw - pad;
+            if (ly + th > window.innerHeight - pad) ly = y - th - pad;
+            tip.style.left = Math.max(pad, lx) + 'px';
+            tip.style.top = Math.max(pad, ly) + 'px';
+        }
+
+        function hideTip() {
+            tip.style.display = 'none';
+            activeEl = null;
+            if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+        }
+
+        document.addEventListener('mouseover', function(e) {
+            // Handle data-sym (company name lookup)
+            var el = e.target.closest('[data-sym]');
+            if (el) {
+                if (e.target.closest('.ind-info-btn') || e.target.closest('.ind-info-wrap')) return;
+                if (el === activeEl) return;
+                if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+                activeEl = el;
+                var cx = e.clientX, cy = e.clientY;
+                showTimer = setTimeout(function() {
+                    if (activeEl === el) showTip(el, cx, cy);
+                }, 400);
+                return;
+            }
+            // Handle data-tip (static text tooltip)
+            var tipEl = e.target.closest('[data-tip]');
+            if (!tipEl) return;
+            if (tipEl === activeEl) return;
+            if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+            activeEl = tipEl;
+            var cx = e.clientX, cy = e.clientY;
+            showTimer = setTimeout(function() {
+                if (activeEl === tipEl) {
+                    tip.textContent = tipEl.getAttribute('data-tip');
+                    tip.style.display = 'block';
+                    moveTip(cx, cy);
+                }
+            }, 300);
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (tip.style.display === 'none') return;
+            moveTip(e.clientX, e.clientY);
+        });
+
+        document.addEventListener('mouseout', function(e) {
+            var el = e.target.closest('[data-sym]') || e.target.closest('[data-tip]');
+            if (!el) return;
+            // If moving to the ⓘ button, hide the company tooltip
+            if (e.relatedTarget && e.relatedTarget.closest('.ind-info-wrap')) { hideTip(); return; }
+            // Only hide if we're leaving the element (not moving to a child)
+            var related = e.relatedTarget;
+            if (related && el.contains(related)) return;
+            hideTip();
+        });
+    })();
+    </script>
+
+    <!-- Sidebar Toggle (Desktop only) -->
+    <script>
+    (function() {
+        var sidebar = document.getElementById('sidebar');
+        var toggle = document.getElementById('sidebarToggle');
+        var logo = document.getElementById('sidebarLogo');
+        if (!sidebar || !toggle) return;
+        var isOpen = true;
+        toggle.addEventListener('click', function() {
+            if (isOpen) {
+                // Collapse to icon-only rail
+                sidebar.style.width = '4.5rem';
+                sidebar.classList.add('sidebar-collapsed');
+                if (logo) logo.style.opacity = '0';
+                if (logo) logo.style.pointerEvents = 'none';
+                sidebar.querySelectorAll('.sidebar-label').forEach(function(el) { el.style.display = 'none'; });
+                sidebar.querySelectorAll('.sidebar-section-title').forEach(function(el) { el.style.display = 'none'; });
+            } else {
+                sidebar.style.width = '16rem';
+                sidebar.classList.remove('sidebar-collapsed');
+                if (logo) logo.style.opacity = '1';
+                if (logo) logo.style.pointerEvents = '';
+                sidebar.querySelectorAll('.sidebar-label').forEach(function(el) { el.style.display = ''; });
+                sidebar.querySelectorAll('.sidebar-section-title').forEach(function(el) { el.style.display = ''; });
+            }
+            isOpen = !isOpen;
+        });
+    })();
+    </script>
+    <!-- Sidebar Active State -->
+    <script>
+    (function() {
+        var path = window.location.pathname;
+        document.querySelectorAll('.sidebar-link[data-path]').forEach(function(link) {
+            var lp = link.getAttribute('data-path');
+            var isActive = lp === '/' ? path === '/' : path === lp || path.startsWith(lp + '/');
+            if (isActive) {
+                link.classList.add('sidebar-item-active');
+            }
+        });
+    })();
+    </script>
+
+    <!-- Input Validation Logic -->
+    <script>
+    (function() {
+        function enforceMinMax(el) {
+            if (!el) return;
+            const isTarget = el.id.toLowerCase().includes('target') || el.classList.contains('validate-target');
+            const isDays = el.id.toLowerCase().includes('days') || el.classList.contains('validate-days');
+            
+            if (!isTarget && !isDays) return;
+
+            el.addEventListener('input', function() {
+                let val = parseFloat(this.value);
+                if (isNaN(val)) return;
+                
+                const min = 1;
+                const max = isTarget ? 100 : 365;
+
+                if (val < min) this.value = min;
+                if (val > max) this.value = max;
+            });
+
+            // Handle blur to ensure empty values or invalid states are corrected
+            el.addEventListener('blur', function() {
+                if (this.value === '' || parseFloat(this.value) < 1) {
+                    this.value = 1;
+                }
+            });
+        }
+
+        // Initialize on all relevant inputs
+        function initValidation() {
+            const inputs = document.querySelectorAll('input[type="number"]');
+            inputs.forEach(enforceMinMax);
+        }
+
+        // Run once and also after any dynamic content might be added
+        document.addEventListener('DOMContentLoaded', initValidation);
+        // Observe body for dynamic inputs (like in modals)
+        const observer = new MutationObserver(function(mutations) {
+            mutations.forEach(function(mutation) {
+                mutation.addedNodes.forEach(function(node) {
+                    if (node.nodeType === 1) {
+                        if (node.tagName === 'INPUT' && node.type === 'number') enforceMinMax(node);
+                        node.querySelectorAll('input[type="number"]').forEach(enforceMinMax);
+                    }
+                });
+            });
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    })();
+    </script>
+</body>
+
+</html>

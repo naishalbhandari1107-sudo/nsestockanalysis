@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}My Portfolio Vault - NSE Analytics{% endblock %}
+
+{% block extra_head %}
+<script src="/static/portfolio.js?v=3.7" defer></script>
+<style>
+.ind-info-wrap { display: inline-flex; align-items: center; }
+.ind-info-btn { cursor: pointer; }
+.ind-info-popup { position: absolute; left: 0; top: 1.4rem; }
+.ind-info-popup.show { opacity: 1 !important; }
+#portBody tr td { border-bottom: 1px solid #f1f5f9; }
+#portBody tr:last-child td { border-bottom: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-4 pb-10">
+
+    <!-- Compact Header -->
+    <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 ml-3 -mt-[23px]">
+        <div>
+            <h1 class="text-lg font-black text-slate-900 tracking-tight">My Portfolio</h1>
+            <p class="text-[10px] text-slate-500 font-medium">Assets from Performance Scanner — live prices from database</p>
+        </div>
+    </section>
+
+    <!-- Summary Metrics Grid - Compact 1-Row -->
+    <section class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-10 gap-2" id="portCards">
+        <div class="bg-white border border-slate-200 p-2.5 rounded-xl">
+            <span class="text-[7px] font-bold text-slate-400 uppercase tracking-widest block mb-0.5">Total</span>
+            <span id="c-total" class="text-sm font-black text-slate-900">—</span>
+        </div>
+        <div class="bg-white border border-slate-200 p-2.5 rounded-xl">
+            <span class="text-[7px] font-bold text-emerald-500/60 uppercase tracking-widest block mb-0.5">Done</span>
+            <span id="c-target" class="text-sm font-black text-emerald-500">—</span>
+        </div>
+        <div class="bg-white border border-slate-200 p-2.5 rounded-xl">
+            <span class="text-[7px] font-bold text-slate-400 uppercase tracking-widest block mb-0.5">Pending</span>
+            <span id="c-pending" class="text-sm font-black text-slate-900">—</span>
+        </div>
+        <div class="bg-white border border-slate-200 p-2.5 rounded-xl">
+            <span class="text-[7px] font-bold text-slate-400 uppercase tracking-widest block mb-0.5">Picked</span>
+            <span id="c-bought" class="text-sm font-black text-slate-900">—</span>
+        </div>
+        <div class="bg-white border border-slate-200 p-2.5 rounded-xl">
+            <span class="text-[7px] font-bold text-amber-500/60 uppercase tracking-widest block mb-0.5">In Process</span>
+            <span id="c-open" class="text-sm font-black text-amber-500">—</span>
+        </div>
+        <div class="bg-white border border-slate-200 p-2.5 rounded-xl">
+            <span class="text-[7px] font-bold text-slate-400 uppercase tracking-widest block mb-0.5">NA</span>
+            <span id="c-nottraded" class="text-sm font-black text-slate-900">—</span>
+        </div>
+        <div class="bg-white border border-slate-200 p-2.5 rounded-xl">
+            <span class="text-[7px] font-bold text-slate-400 uppercase tracking-widest block mb-0.5">Leave</span>
+            <span id="c-sold" class="text-sm font-black text-slate-900">—</span>
+        </div>
+        <div class="bg-white border border-slate-200 p-2.5 rounded-xl">
+            <span class="text-[7px] font-bold text-primary/60 uppercase tracking-widest block mb-0.5">Realised Average</span>
+            <span id="c-realised" class="text-sm font-black text-emerald-500">—</span>
+        </div>
+        <div class="bg-white border border-slate-200 p-2.5 rounded-xl">
+            <span class="text-[7px] font-bold text-slate-400 uppercase tracking-widest block mb-0.5">Unrealised Average</span>
+            <span id="c-unrealised" class="text-sm font-black text-rose-500">—</span>
+        </div>
+        <div class="bg-slate-900 p-2.5 rounded-xl text-white">
+            <span class="text-[7px] font-bold text-white/40 uppercase tracking-widest block mb-0.5">Total Average</span>
+            <span id="c-pnl" class="text-sm font-black text-primary">—</span>
+        </div>
+    </section>
+
+    <!-- Cumulative Summary - Larger Cards -->
+    <section class="grid grid-cols-3 gap-3 mt-1">
+        <div class="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
+            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Cumulative Asset</span>
+            <span id="c-cum-trades" class="text-2xl font-black text-slate-900">—</span>
+        </div>
+        <div class="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm" id="c-cum-realised-box">
+            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Cumulative Rise (Realised)</span>
+            <span id="c-cum-realised" class="text-2xl font-black text-emerald-600">—</span>
+        </div>
+        <div class="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm" id="c-cum-unrealised-box">
+            <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-1">Cumulative Rise (Unrealised)</span>
+            <span id="c-cum-unrealised" class="text-2xl font-black text-rose-600">—</span>
+        </div>
+    </section>
+
+    <!-- Filters & Search - Compact -->
+    <section class="bg-white border border-slate-200 rounded-xl">
+        <div class="px-3 py-2 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+                <select id="filterStatus" onchange="renderTable()" class="bg-slate-50 border border-slate-100 rounded-lg px-2 py-1.5 text-[10px] font-bold text-slate-700 outline-none">
+                    <option value="">All Status</option>
+                    <option value="1">Pending</option>
+                    <option value="2">Picked</option>
+                    <option value="3">In Process</option>
+                    <option value="4">Done</option>
+                    <option value="5">Leave</option>
+                    <option value="6">NA</option>
+                </select>
+                <div class="relative w-48">
+                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[9px]">🔍</span>
+                    <input type="text" id="filterSearch" 
+                        class="w-full bg-slate-50 border border-slate-100 rounded-lg py-1.5 pl-7 pr-3 text-[10px] font-bold outline-none"
+                        placeholder="Search symbol..." oninput="renderTable()">
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <div class="flex flex-col">
+                        <label class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5 ml-1">From Date</label>
+                        <input type="date" id="filterFromDate" onchange="renderTable()" 
+                            class="bg-slate-50 border border-slate-100 rounded-lg px-2 py-1.5 text-[10px] font-bold text-slate-700 outline-none w-32">
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-400 mt-4">to</span>
+                    <div class="flex flex-col">
+                        <label class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5 ml-1">To Date</label>
+                        <input type="date" id="filterToDate" onchange="renderTable()" 
+                            class="bg-slate-50 border border-slate-100 rounded-lg px-2 py-1.5 text-[10px] font-bold text-slate-700 outline-none w-32">
+                    </div>
+                </div>
+            </div>
+            <span id="portCount" class="text-[8px] font-black text-primary uppercase tracking-widest bg-primary/5 px-3 py-1 rounded-full"></span>
+        </div>
+
+        <!-- Portfolio Table - All Columns -->
+        <div>
+            <table class="w-full data-table text-[10px]">
+                <thead>
+                    <tr class="bg-slate-900 text-white text-[9px] font-black uppercase tracking-widest">
+                        <th class="py-2 px-2 text-left w-8">#</th>
+                        <th class="py-2 px-2 text-left">Asset</th>
+                        <th class="py-2 px-2 text-left">Pick Date</th>
+
+<script>
+// Set max date to today for date filters
+document.addEventListener('DOMContentLoaded', () => {
+    const today = new Date().toISOString().split('T')[0];
+    const fromEl = document.getElementById('filterFromDate');
+    const toEl = document.getElementById('filterToDate');
+    if (fromEl) fromEl.setAttribute('max', today);
+    if (toEl) toEl.setAttribute('max', today);
+});
+</script>
+                        <th class="py-2 px-2 text-right">@</th>
+                        <th class="py-2 px-2 text-center">Qty</th>
+                        <th class="py-2 px-2 text-right">Total</th>
+                        <th class="py-2 px-2 text-center">Expected Rise %</th>
+                        <th class="py-2 px-2 text-center">Days</th>
+                        <th class="py-2 px-2 text-right">Current Price</th>
+                        <th class="py-2 px-2 text-right">Average %</th>
+                        <th class="py-2 px-2 text-left">Progress</th>
+                        <th class="py-2 px-2 text-center">Status</th>
+                        <th class="py-2 px-2 text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="portBody">
+                    <tr><td colspan="13" class="py-16 text-center text-slate-300 font-black uppercase tracking-[0.2em] italic">Loading Assets...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</div><!-- end space-y-4 wrapper -->
+
+<!-- Sell Modal -->
+<div id="sellModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[1000] flex items-center justify-center p-4 animate-in fade-in duration-200">
+  <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden border border-slate-200">
+
+    <!-- Header -->
+    <div class="bg-slate-900 px-6 py-4 text-white">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-black tracking-tight">Confirm Left Out</h3>
+          <p class="text-white/40 text-[8px] font-bold uppercase tracking-widest">Mark asset as LEAVE at the specified price</p>
+        </div>
+        <button onclick="closeSellModal()" class="w-8 h-8 bg-white/10 hover:bg-white/20 rounded-lg flex items-center justify-center transition-colors text-sm">✕</button>
+      </div>
+    </div>
+
+    <div class="px-6 py-5 space-y-4">
+
+      <!-- Trade Info Row -->
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+          <p class="text-[7px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Buy Price</p>
+          <p id="sm-buy-price" class="text-xs font-black text-slate-900">₹0.00</p>
+        </div>
+        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+          <p class="text-[7px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Qty</p>
+          <p id="sm-qty" class="text-xs font-black text-slate-900">1</p>
+        </div>
+      </div>
+
+      <!-- Trigger Price Input -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label class="text-[9px] font-black text-slate-900 uppercase tracking-wider">Leave Price (₹)</label>
+          <div class="flex gap-1">
+            <button onclick="setSellPreset('target')" class="px-2 py-0.5 bg-emerald-50 text-emerald-600 text-[8px] font-black rounded border border-emerald-100 hover:bg-emerald-100 transition-all">Expected Rise</button>
+            <button onclick="setSellPreset('plus2')" class="px-2 py-0.5 bg-slate-50 text-slate-500 text-[8px] font-black rounded border border-slate-200 hover:bg-slate-100 transition-all">+2%</button>
+            <button onclick="setSellPreset('plus5')" class="px-2 py-0.5 bg-slate-50 text-slate-500 text-[8px] font-black rounded border border-slate-200 hover:bg-slate-100 transition-all">+5%</button>
+          </div>
+        </div>
+        <input id="sm-sell-price" type="number" step="0.01" min="0.01" oninput="updateSellCalc()"
+          class="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-lg font-black outline-none text-slate-900 focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all font-mono">
+        <p class="text-[9px] text-slate-400 font-medium">The price at which you leave this asset</p>
+      </div>
+
+      <!-- P&L Preview -->
+      <div id="sm-pnl-card" class="rounded-xl p-3 border flex items-center justify-between bg-primary/5 border-primary/10">
+        <div class="flex flex-col">
+          <span class="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Actual Average %</span>
+          <span id="sm-pnl" class="text-base font-black text-slate-900">—</span>
+        </div>
+        <div class="text-right">
+          <span class="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Est. Return</span>
+          <p id="sm-rupee" class="text-base font-black text-emerald-500">—</p>
+        </div>
+      </div>
+
+
+
+      <button id="sm-confirm" onclick="confirmSell()"
+        class="w-full bg-slate-900 text-white font-black py-3 rounded-xl hover:bg-primary transition-all uppercase tracking-widest text-[10px]">
+        Left Out Now
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}

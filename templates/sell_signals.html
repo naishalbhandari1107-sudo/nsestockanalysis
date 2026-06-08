@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block title %}Latest Leave Signals - NSE Analytics{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Professional Table Header Style */
+    .results-table-container .results-table>thead,
+    .results-table-container .results-table>thead>tr {
+        background: #450a0a !important; /* Deep Dark Red */
+        color: #ffffff !important;
+    }
+
+    .results-table-container .results-table>thead>tr>th {
+        color: #ffffff !important;
+        background: transparent !important;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+        padding: 0.5rem 0.5rem !important;
+        font-size: 11px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        border-bottom: 2px solid rgba(255,255,255,0.1);
+    }
+
+    .results-table td {
+        @apply py-2 px-3 border-b border-slate-50 text-sm font-medium text-slate-600 transition-colors;
+    }
+
+    .results-table tr:hover td {
+        @apply bg-rose-50/30 text-slate-900;
+    }
+
+    /* Premium P/L Badge (Adapted for Sell/Shorting) */
+    #rb-pl-badge {
+        position: relative;
+        overflow: hidden;
+        border: none !important;
+        font-weight: 900;
+        letter-spacing: 0.05em;
+        border-radius: 6px;
+        padding: 3px 10px;
+        font-size: 10px;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    #rb-pl-badge:hover {
+        transform: translateY(-1px);
+    }
+    .rbadge-pl-pos {
+        background: linear-gradient(135deg, #be123c 0%, #e11d48 50%, #fb7185 100%) !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 8px rgba(225, 29, 72, 0.35), 0 0 0 1px rgba(225,29,72,0.2);
+    }
+    .rbadge-pl-pos::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -60%;
+        width: 40%;
+        height: 200%;
+        background: rgba(255,255,255,0.25);
+        transform: skewX(-15deg);
+        animation: pl-shimmer 2.5s infinite;
+    }
+    
+    @keyframes pl-shimmer {
+        0%   { left: -60%; }
+        60%  { left: 130%; }
+        100% { left: 130%; }
+    }
+
+    /* ── Premium Scanner Loading ──────────────────────────────────── */
+    #scannerLoading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 60vh;
+        padding: 4rem 1rem;
+    }
+    .sl-card {
+        position: relative;
+        background: rgba(255,255,255,0.85);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border: 1px solid rgba(225,29,72,0.15);
+        border-radius: 28px;
+        box-shadow: 0 20px 60px rgba(225,29,72,0.08), 0 4px 24px rgba(0,0,0,0.06);
+        padding: 3rem 3.5rem;
+        text-align: center;
+        overflow: hidden;
+        min-width: 340px;
+        max-width: 480px;
+    }
+    .sl-orb {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(60px);
+        pointer-events: none;
+        opacity: 0.4;
+        animation: sl-float 6s ease-in-out infinite alternate;
+    }
+    .sl-orb-1 {
+        width: 200px; height: 200px;
+        background: radial-gradient(circle, #e11d48 0%, transparent 70%);
+        top: -60px; left: -60px;
+    }
+    .sl-orb-2 {
+        width: 160px; height: 160px;
+        background: radial-gradient(circle, #f43f5e 0%, transparent 70%);
+        bottom: -50px; right: -50px;
+    }
+    .sl-ring {
+        border-top-color: #e11d48;
+        border-right-color: rgba(225,29,72,0.3);
+    }
+    .sl-title {
+        background: linear-gradient(135deg, #0f172a 0%, #e11d48 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .sl-progress {
+        color: #e11d48;
+    }
+    .sl-dots span {
+        background: #e11d48;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-1 mt-[-32px]">
+    
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-soft p-3 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div class="flex-shrink-0">
+            <h1 class="text-lg font-black text-slate-900 tracking-tight mb-0.5">Leave Signal Matrix</h1>
+            <p class="text-[10px] text-slate-500 font-medium">Deep-backtest any drop strategy.</p>
+        </div>
+
+        <div class="flex flex-col lg:flex-row items-end gap-2 w-full xl:w-auto justify-end">
+            <div class="space-y-1 w-full lg:w-20">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Fall %</label>
+                <input type="number" id="scannerTarget" class="w-full bg-slate-50 border-transparent focus:bg-white border border-slate-100 rounded-lg h-8 px-2 text-xs font-black text-slate-800 outline-none transition-all" value="5" step="0.5" min="1" max="100">
+            </div>
+            <div class="space-y-1 w-full lg:w-20">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Hold Days</label>
+                <input type="number" id="holdingDays" class="w-full bg-slate-50 border-transparent focus:bg-white border border-slate-100 rounded-lg h-8 px-2 text-xs font-black text-slate-800 outline-none transition-all" value="20" min="1" max="365">
+            </div>
+            <div class="space-y-1 w-full lg:w-[130px]">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">From Date</label>
+                <input type="date" id="scannerFromDate" class="w-full bg-slate-50 border-transparent focus:bg-white border border-slate-100 rounded-lg h-8 px-2 text-xs font-black text-slate-800 outline-none transition-all">
+            </div>
+            <div class="space-y-1 w-full lg:w-[130px]">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">To Date</label>
+                <input type="date" id="scannerToDate" class="w-full bg-slate-50 border-transparent focus:bg-white border border-slate-100 rounded-lg h-8 px-2 text-xs font-black text-slate-800 outline-none transition-all">
+            </div>
+            <div class="space-y-1 flex-1 min-w-[150px]">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1 text-rose-600">Indicator Strategy</label>
+                <div class="indicator-group">
+                    <div class="indicator-multiselect h-8" id="indicatorMultiSelect">
+                        <div class="indicator-trigger bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-600 border rounded-lg h-full px-2 flex items-center justify-between cursor-pointer transition-all" id="indicatorTrigger">
+                            <span id="indicatorTriggerText" class="text-[10px] font-black uppercase tracking-wider">All Selected</span>
+                            <span class="text-[8px]">▼</span>
+                        </div>
+                        <div class="indicator-dropdown" id="indicatorDropdown" style="display:none;">
+                            <div class="flex gap-2 mb-3">
+                                <button onclick="selectAllIndicators()" class="flex-1 py-1.5 bg-rose-50 text-rose-600 font-black text-[9px] rounded-lg">ALL</button>
+                                <button onclick="clearAllIndicators()" class="flex-1 py-1.5 bg-slate-50 text-slate-600 font-black text-[9px] rounded-lg">CLEAR</button>
+                            </div>
+                            <div class="ind-pills-container max-h-60 overflow-y-auto space-y-3 pr-2" id="indicatorsList">
+                                <!-- Indicators will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="w-full lg:w-max shrink-0">
+                <button id="scanBtn" class="w-full px-6 h-8 bg-rose-600 text-black rounded-lg text-[10px] font-black hover:bg-rose-700 transition-all shadow-lg active:scale-95 uppercase tracking-widest whitespace-nowrap">START ANALYZE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress State -->
+    <div id="scannerLoading" style="display: none; position: fixed; inset: 0; z-index: 100; background: rgba(248,250,252,0.85); backdrop-filter: blur(4px); align-items: center; justify-content: center;">
+        <div class="sl-card">
+            <div class="sl-orb sl-orb-1"></div>
+            <div class="sl-orb sl-orb-2"></div>
+            <div class="sl-ring-wrap">
+                <div class="sl-ring"></div>
+                <div class="sl-ring-inner"></div>
+                <span class="sl-ring-icon">📉</span>
+            </div>
+            <p class="sl-title">Analyzing Signals</p>
+            <p class="sl-sub">Checking drop probability metrics</p>
+            <p class="sl-progress" id="scanProgress">Processing Signal Matrices...</p>
+            <p class="sl-timer" id="scanProgressTimer"></p>
+            <div class="sl-dots">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="scannerResults" class="scanner-results" style="display: none;">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-3 py-2 border-b border-slate-50 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <div id="resultsBadges" class="flex flex-row items-center gap-1.5 overflow-x-auto no-scrollbar w-full xl:w-auto">
+                    <span class="bg-slate-100 text-slate-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-slate-200 whitespace-nowrap">Total: <strong id="rb-total">0</strong></span>
+                    <span class="bg-emerald-50 text-emerald-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-emerald-100 whitespace-nowrap">Done: <strong id="rb-profit">0</strong></span>
+                    <span class="bg-amber-50 text-amber-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-amber-100 whitespace-nowrap">Leave: <strong id="rb-sold">0</strong></span>
+                    <span class="bg-blue-50 text-blue-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-blue-100 whitespace-nowrap">In Process: <strong id="rb-open">0</strong></span>
+                    <span class="bg-rose-50 text-rose-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-rose-100 whitespace-nowrap">NT: <strong id="rb-nt">0</strong></span>
+                    <span class="bg-rose-600/10 text-rose-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-rose-600/20 whitespace-nowrap" id="rb-pl-badge">SUM Average: <strong id="rb-pl">+0.00%</strong></span>
+                    <div class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-indigo-100 flex items-center gap-1 shrink-0">
+                        <label for="minSuccessFilter" class="opacity-60">Min %</label>
+                        <input type="number" id="minSuccessFilter" min="0" max="100" step="1" placeholder="50" class="w-8 bg-transparent border-none text-[9px] font-black text-indigo-700 focus:ring-0 p-0 outline-none">
+                    </div>
+                </div>
+                
+                <div class="flex flex-row items-center gap-2 w-full xl:w-auto shrink-0 overflow-x-auto no-scrollbar">
+                    <div class="relative shrink-0 w-32 xl:w-40">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
+                        <input type="text" id="scannerSearch" class="w-full bg-slate-50 border-transparent focus:bg-white focus:border-slate-300 rounded-lg py-1.5 pl-8 pr-3 text-[10px] font-bold transition-all outline-none focus:ring-0" placeholder="Search...">
+                        <button id="clearScannerSearch" class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-slate-200 hover:bg-slate-300 text-slate-600 rounded-full text-[8px] hidden flex items-center justify-center transition-all">✕</button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <select id="sortSuccess" class="bg-slate-50 border border-slate-100 rounded-lg px-2 py-1.5 text-[9px] font-black uppercase tracking-wider text-slate-600 outline-none focus:bg-white focus:border-rose-500/30 transition-all" onchange="handleDropdownSort('success', this.value)">
+                            <option value="">Sort Success %</option>
+                            <option value="desc">High to Low</option>
+                            <option value="asc">Low to High</option>
+                        </select>
+                        <select id="sortHits" class="bg-slate-50 border border-slate-100 rounded-lg px-2 py-1.5 text-[9px] font-black uppercase tracking-wider text-slate-600 outline-none focus:bg-white focus:border-rose-500/30 transition-all" onchange="handleDropdownSort('profit', this.value)">
+                            <option value="">Sort Hits</option>
+                            <option value="desc">High to Low</option>
+                            <option value="asc">Low to High</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-table-container results-table-main overflow-hidden rounded-[1.5rem] border border-slate-100 shadow-sm">
+                <div class="px-4 py-2 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <div id="paginationInfo" class="text-[10px] font-bold text-slate-500 uppercase tracking-widest"></div>
+                        <div class="flex items-center gap-1.5">
+                            <div class="bg-purple-50 text-purple-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-purple-100 flex items-center gap-1">
+                                <label for="perfMinIndicators" class="opacity-60">Min:</label>
+                                <select id="perfMinIndicators" class="bg-transparent border-none text-[9px] font-black text-purple-700 focus:ring-0 p-0 outline-none cursor-pointer" onchange="handleSignalCountFilter(this.value)">
+                                    <option value="0">All</option>
+                                    <option value="2">2+</option>
+                                    <option value="3">3+</option>
+                                    <option value="5">5+</option>
+                                </select>
+                            </div>
+                            <div class="bg-cyan-50 text-cyan-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-cyan-100 flex items-center gap-1">
+                                <label for="perfPriceFilter" class="opacity-60">Price:</label>
+                                <select id="perfPriceFilter" onchange="applyPerfPriceFilter(this.value)" class="bg-transparent border-none text-[9px] font-black text-cyan-700 focus:ring-0 p-0 outline-none cursor-pointer">
+                                    <option value="all">All</option>
+                                    <option value="lt50"> <₹50</option>
+                                    <option value="50to100">₹50-100</option>
+                                    <option value="100to500">₹100-500</option>
+                                    <option value="500to1000">₹500-1K</option>
+                                    <option value="gt1000">>₹1K</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="paginationButtons" class="flex items-center gap-2"></div>
+                </div>
+                <table class="w-full data-table">
+                    <thead>
+                        <tr class="bg-slate-900 text-[10px] font-black text-white uppercase tracking-widest">
+                            <th class="py-2 px-4 text-left border-b border-slate-800">NO.</th>
+                            <th class="py-2 px-3 text-left border-b border-slate-800">ASSET</th>
+                            <th class="py-2 px-3 text-left border-b border-slate-800">INDICATORS</th>
+                            <th class="py-2 px-3 text-center border-b border-slate-800">TOTAL</th>
+                            <th class="py-2 px-3 text-center border-b border-slate-800">DONE</th>
+                            <th class="py-2 px-3 text-center border-b border-slate-800">LEAVE</th>
+                            <th class="py-2 px-3 text-center border-b border-slate-800">IN PROCESS</th>
+                            <th class="py-2 px-3 text-center border-b border-slate-800">NA</th>
+                            <th class="py-2 px-3 text-center border-b border-slate-800">RATIO %</th>
+                            <th class="py-2 px-3 text-center border-b border-slate-800">TOTAL AVERAGE</th>
+                            <th class="py-2 px-4 text-right border-b border-slate-800">ACTION</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody"></tbody>
+                </table>
+
+                <!-- Bottom Pagination -->
+                <div class="px-4 py-2 bg-slate-50/30 border-t border-slate-50 flex justify-center">
+                    <div id="paginationBottomButtons" class="flex items-center gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/static/sell_signals.js?v=1.1"></script>
+{% endblock %}

@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}{{ symbol }} - Common Signal Analysis{% endblock %}
+
+{% block extra_head %}
+<style>
+    .split-layout {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    .indicator-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.3rem 0.6rem;
+        border-radius: 0.5rem;
+        font-size: 9px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-width: 1px;
+        transition: all 0.2s;
+    }
+
+    .pill-buy {
+        background-color: #f0fdf4;
+        color: #166534;
+        border-color: #dcfce7;
+    }
+
+    .pill-sell {
+        background-color: #fef2f2;
+        color: #991b1b;
+        border-color: #fee2e2;
+    }
+
+    .history-table th {
+        font-size: 10px;
+        font-weight: 900;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid #f1f5f9;
+        background: #f8fafc;
+    }
+
+    .history-table td {
+        padding: 0.75rem 1rem;
+        font-size: 11px;
+        font-weight: 700;
+        color: #475569;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .badge-result {
+        display: inline-block;
+        padding: 0.125rem 0.5rem;
+        border-radius: 0.25rem;
+        font-size: 9px;
+        font-weight: 900;
+        text-transform: uppercase;
+    }
+
+    .bg-hit {
+        background-color: #dcfce7;
+        color: #166534;
+    }
+
+    .bg-miss {
+        background-color: #fee2e2;
+        color: #991b1b;
+    }
+
+    .bg-open {
+        background-color: #fef3c7;
+        color: #92400e;
+    }
+
+    #loadingOverlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background-color: rgba(15, 23, 42, 0.1);
+        backdrop-filter: blur(4px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-4 mt-[-32px]">
+    <!-- Compact Header Row -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between shadow-soft">
+        <div class="flex items-center gap-4">
+            <a href="/common-signals"
+                class="w-9 h-9 flex items-center justify-center bg-slate-50 rounded-xl hover:bg-slate-100 transition-colors text-slate-400">←</a>
+            <div>
+                <h1 class="text-lg font-black text-slate-900 tracking-tighter">{{ symbol }}</h1>
+                <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Dual Signal Analysis</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-6 px-6">
+            <div class="text-center">
+                <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1">LTP</p>
+                <p id="currentPrice" class="text-sm font-black text-slate-900">₹—</p>
+            </div>
+            <button onclick="window.location.reload()"
+                class="h-9 px-4 bg-slate-900 text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-primary transition-all shadow-sm">Refresh</button>
+        </div>
+    </div>
+
+    <!-- Stats Cards Row -->
+    <div class="flex items-center justify-between gap-2">
+        <div class="flex-1 bg-white border border-slate-200 rounded-xl p-2 shadow-sm text-center">
+            <p class="text-[7px] font-black text-slate-400 uppercase tracking-widest mb-1">Total</p>
+            <p id="cardTotal" class="text-xs font-black text-slate-900">0</p>
+        </div>
+        <div
+            class="flex-1 bg-white border border-slate-200 rounded-xl p-2 shadow-sm border-l-4 border-l-emerald-500 text-center">
+            <p class="text-[7px] font-black text-slate-400 uppercase tracking-widest mb-1">Expected</p>
+            <p id="cardHits" class="text-xs font-black text-emerald-600">0</p>
+        </div>
+        <div
+            class="flex-1 bg-white border border-slate-200 rounded-xl p-2 shadow-sm border-l-4 border-l-amber-500 text-center">
+            <p class="text-[7px] font-black text-slate-400 uppercase tracking-widest mb-1">Left Out</p>
+            <p id="cardSoldOut" class="text-xs font-black text-amber-600">0</p>
+        </div>
+        <div
+            class="flex-1 bg-white border border-slate-200 rounded-xl p-2 shadow-sm border-l-4 border-l-blue-500 text-center">
+            <p class="text-[7px] font-black text-slate-400 uppercase tracking-widest mb-1">In Process</p>
+            <p id="cardOpen" class="text-xs font-black text-blue-600">0</p>
+        </div>
+        <div
+            class="flex-1 bg-white border border-slate-200 rounded-xl p-2 shadow-sm border-l-4 border-l-slate-400 text-center">
+            <p class="text-[7px] font-black text-slate-400 uppercase tracking-widest mb-1">NA</p>
+            <p id="cardNotTraded" class="text-xs font-black text-slate-500">0</p>
+        </div>
+        <div
+            class="flex-1 bg-white border border-slate-200 rounded-xl p-2 shadow-sm border-l-4 border-l-indigo-500 text-center">
+            <p class="text-[7px] font-black text-slate-400 uppercase tracking-widest mb-1">Ratio</p>
+            <p id="cardSuccessRate" class="text-xs font-black text-indigo-600">0%</p>
+        </div>
+        <div
+            class="flex-1 bg-white border border-slate-200 rounded-xl p-2 shadow-sm border-l-4 border-l-emerald-600 text-center">
+            <p class="text-[7px] font-black text-slate-400 uppercase tracking-widest mb-1">Total Average</p>
+            <p id="cardPL" class="text-xs font-black text-emerald-600">0%</p>
+        </div>
+    </div>
+
+    <div id="loadingOverlay">
+        <div class="bg-white p-6 rounded-2xl shadow-xl flex items-center gap-4">
+            <div class="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+            <span class="text-xs font-black uppercase tracking-widest text-slate-600">Analyzing...</span>
+        </div>
+    </div>
+
+    <!-- Active Indicators Pill Bar -->
+    <div id="indicatorPills" class="flex flex-wrap gap-2 py-1"></div>
+
+    <!-- Main Table Container -->
+    <div class="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <div class="px-6 py-3 border-b border-slate-50 bg-slate-50/30 flex justify-between items-center">
+            <h3 id="tableTitle" class="text-[10px] font-black text-slate-900 uppercase tracking-widest">Trade Logs</h3>
+            <span id="typeBadge"
+                class="px-2 py-0.5 bg-slate-900 text-white text-[8px] font-black rounded-md uppercase tracking-widest">Analysis
+                Mode</span>
+        </div>
+        <div class="overflow-x-auto max-h-[calc(100vh-220px)]">
+            <table class="w-full history-table">
+                <thead>
+                    <tr>
+                        <th class="text-left">Signal Date</th>
+                        <th class="text-left">Indicator</th>
+                        <th class="text-right">Entry Price</th>
+                        <th class="text-center">First Day Price</th>
+                        <th class="text-center">Execution</th>
+                        <th class="text-right">Target Price</th>
+                        <th class="text-right">Low Reached</th>
+                        <th class="text-right">High Reached</th>
+                        <th class="text-right">Exit Price</th>
+                        <th class="text-center">Days</th>
+                        <th class="text-center">Result</th>
+                        <th class="text-right">Average %</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>const SYMBOL = "{{ symbol }}";</script>
+<script src="/static/common_detail.js?v=1.4"></script>
+{% endblock %}

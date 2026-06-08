@@ -1,0 +1,823 @@
+{% extends "base.html" %}
+
+{% block title %}{{ symbol }} - Leave Signal Detail{% endblock %}
+
+{% block content %}
+<style>
+    .ind-ms-wrap {
+        position: relative;
+    }
+
+    .ind-ms-trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 0 10px;
+        height: 30px;
+        min-width: 150px;
+        background: #fff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #0f172a;
+        user-select: none;
+        white-space: nowrap;
+    }
+
+    .ind-ms-trigger:hover {
+        border-color: #e11d48;
+    }
+
+    .ind-ms-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        right: 0;
+        z-index: 9999;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        width: 260px;
+        padding: 8px;
+    }
+
+    .ind-ms-header {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+    }
+
+    .ind-ms-all,
+    .ind-ms-clear {
+        flex: 1;
+        padding: 4px 0;
+        border: none;
+        border-radius: 4px;
+        font-size: 0.7rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .ind-ms-all {
+        background: #fff1f2;
+        color: #be123c;
+    }
+
+    .ind-ms-clear {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    .ind-ms-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        max-height: 200px;
+        overflow-y: auto;
+    }
+
+    .ind-ms-pill {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        cursor: pointer;
+        font-size: 0.7rem;
+        font-weight: 600;
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid #e2e8f0;
+        transition: all 0.15s;
+        user-select: none;
+    }
+
+    .ind-ms-pill:hover {
+        border-color: #e11d48;
+        color: #e11d48;
+    }
+
+    .ind-ms-pill input[type=checkbox] {
+        display: none;
+    }
+
+    .ind-ms-pill.selected {
+        background: #fff1f2;
+        color: #be123c;
+        border-color: #fda4af;
+    }
+
+    /* Summary Stats */
+    .summary-stats {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 0.5rem;
+        margin-bottom: 5px;
+    }
+
+    .stat-item {
+        background: white;
+        padding: 0.75rem 1rem;
+        border-radius: 0.75rem;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+        position: relative;
+        overflow: hidden;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .stat-item::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, transparent 50%, rgba(225, 29, 72, 0.1) 50%);
+        border-bottom-left-radius: 100%;
+        transition: transform 0.3s ease;
+        z-index: 0;
+    }
+
+    .stat-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px -4px rgba(0, 0, 0, 0.05);
+        border-color: #cbd5e1;
+    }
+
+    .stat-item:hover::before {
+        transform: scale(1.3);
+    }
+
+    .stat-label {
+        font-size: 0.6rem;
+        color: #64748b;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.2rem;
+        position: relative;
+        z-index: 1;
+    }
+
+    .stat-value {
+        font-size: 1.25rem;
+        font-weight: 900;
+        color: #0f172a;
+        line-height: 1.1;
+        position: relative;
+        z-index: 1;
+        letter-spacing: -0.01em;
+    }
+
+    /* Colored Stats Variations */
+    .stat-item.success::before {
+        background: linear-gradient(135deg, transparent 50%, rgba(225, 29, 72, 0.1) 50%);
+    }
+
+    .stat-item.success .stat-label {
+        color: #be123c;
+    }
+
+    .stat-item.success .stat-value {
+        color: #e11d48;
+    }
+
+    .stat-item.sold::before {
+        background: linear-gradient(135deg, transparent 50%, rgba(249, 115, 22, 0.1) 50%);
+    }
+
+    .stat-item.sold .stat-label {
+        color: #ea580c;
+    }
+
+    .stat-item.sold .stat-value {
+        color: #f97316;
+    }
+
+    .stat-item.open::before {
+        background: linear-gradient(135deg, transparent 50%, rgba(59, 130, 246, 0.1) 50%);
+    }
+
+    .stat-item.open .stat-label {
+        color: #2563eb;
+    }
+
+    .stat-item.open .stat-value {
+        color: #3b82f6;
+    }
+
+    .stat-item.rate::before {
+        background: linear-gradient(135deg, transparent 50%, rgba(225, 29, 72, 0.1) 50%);
+    }
+
+    .stat-item.rate .stat-label {
+        color: #be123c;
+    }
+
+    .stat-item.rate .stat-value {
+        color: #e11d48;
+    }
+
+    .stat-item.profit::before {
+        background: linear-gradient(135deg, transparent 50%, rgba(16, 185, 129, 0.1) 50%);
+    }
+
+    .stat-item.profit .stat-label {
+        color: #059669;
+    }
+
+    .stat-item.profit .stat-value {
+        color: #10b981;
+    }
+
+    .stat-item.failure::before {
+        background: linear-gradient(135deg, transparent 50%, rgba(239, 68, 68, 0.1) 50%);
+    }
+
+    .stat-item.failure .stat-label {
+        color: #dc2626;
+    }
+
+    .stat-item.failure .stat-value {
+        color: #ef4444;
+    }
+
+    .stat-item.nt::before {
+        background: linear-gradient(135deg, transparent 50%, rgba(100, 116, 139, 0.1) 50%);
+    }
+
+    .stat-item.nt .stat-label {
+        color: #475569;
+    }
+
+    .stat-item.nt .stat-value {
+        color: #1e293b;
+    }
+</style>
+
+<div class="scanner-detail-page">
+    <div class="detail-header">
+        <h1>{{ symbol }}</h1>
+        <div class="header-params">
+            <span>Drop: <strong id="headerTarget">-</strong>%</span>
+            <span>Days: <strong id="headerDays">-</strong></span>
+            <span id="headerToDate" style="display:none;">Up to: <strong id="headerToDateVal">-</strong></span>
+        </div>
+    </div>
+
+    <div id="loadingState" class="loading-state" style="text-align:center; padding: 4rem;">
+        <div class="loading-spinner"
+            style="border-top-color:#e11d48; width: 40px; height: 40px; border-width: 4px; border-style: solid; border-radius: 50%; border-left-color: transparent; animation: spin 1s linear infinite;">
+        </div>
+        <p class="mt-4 text-slate-500 font-bold uppercase tracking-widest text-[10px]">Loading history...</p>
+    </div>
+    <style>
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+
+    <div id="resultsSection" style="display: none;">
+        <div class="summary-stats">
+            <div class="stat-item">
+                <span class="stat-label">Total Signals</span>
+
+                <span class="stat-value" id="totalSignals">-</span>
+            </div>
+            <div class="stat-item success">
+                <span class="stat-label">Expected Fall</span>
+                <span class="stat-value" id="successfulTrades">-</span>
+            </div>
+            <div class="stat-item sold">
+                <span class="stat-label">Left Out</span>
+                <span class="stat-value" id="soldTrades">-</span>
+            </div>
+            <div class="stat-item open">
+                <span class="stat-label">In Process</span>
+                <span class="stat-value" id="openTrades">-</span>
+            </div>
+            <div class="stat-item nt">
+                <span class="stat-label">NA</span>
+                <span class="stat-value" id="notTradedTrades">-</span>
+            </div>
+            <div class="stat-item rate">
+                <span class="stat-label">Ratio</span>
+                <span class="stat-value" id="successRate">-</span>
+            </div>
+            <div class="stat-item profit">
+                <span class="stat-label">Total Average</span>
+                <span class="stat-value" id="avgProfitLoss">-</span>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="section-header">
+                <h2>📉 Full History — LEAVE Signal Analysis</h2>
+                <div class="filter-controls">
+                    <div class="ind-ms-wrap" id="detailIndMs">
+                        <div class="ind-ms-trigger" id="detailIndTrigger">
+                            <span id="detailIndTriggerText">All Indicators</span>
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </div>
+                        <div class="ind-ms-dropdown" id="detailIndDropdown" style="display:none;">
+                            <div class="ind-ms-header">
+                                <button type="button" class="ind-ms-all" id="detailIndAll">✓ ALL</button>
+                                <button type="button" class="ind-ms-clear" id="detailIndClear">✕ CLEAR</button>
+                            </div>
+                            <div class="ind-ms-pills" id="detailIndPills"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="data-table trades-table">
+                    <thead>
+                        <tr>
+                            <th>SIGNAL DATE</th>
+                            <th>INDICATOR</th>
+                            <th>ENTRY PRICE</th>
+                            <th>FIRST DAY PRICE</th>
+                            <th>EXECUTION</th>
+                            <th>Expected Fall PRICE</th>
+                            <th>LOW REACHED</th>
+                            <th>HIGH REACHED</th>
+                            <th>EXIT PRICE</th>
+                            <th>DAYS</th>
+                            <th>RESULT</th>
+                            <th>Average %</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tradesTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function macdDisplay(ind) {
+        if (!ind) return '-';
+        if (ind === 'Short' || ind === 'Long' || ind === 'Standard') return `MACD_${ind}`;
+        return ind;
+    }
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const symbol = urlParams.get('symbol') || '';
+    let initialIndicatorParam = urlParams.get('indicator') || 'ALL';
+    let selectedIndicators = initialIndicatorParam === 'ALL' ? [] : initialIndicatorParam.split(',').filter(i => i.length > 0);
+
+    const target = urlParams.get('target') !== null ? parseFloat(urlParams.get('target')) : 5.0;
+    const days = urlParams.get('days') !== null ? parseInt(urlParams.get('days')) : 20;
+    const toDate = urlParams.get('to_date') || '';
+
+    let allTradesData = [];
+    let availableIndicatorsList = [];
+    let TradeStatus = {};
+
+    document.addEventListener('DOMContentLoaded', function () {
+        document.getElementById('headerTarget').textContent = target;
+        document.getElementById('headerDays').textContent = days;
+        if (toDate) {
+            document.getElementById('headerToDate').style.display = '';
+            document.getElementById('headerToDateVal').textContent = toDate;
+        }
+
+        initDetailIndMultiSelect();
+        loadInitialData();
+    });
+
+    function initDetailIndMultiSelect() {
+        const trigger = document.getElementById('detailIndTrigger');
+        const dropdown = document.getElementById('detailIndDropdown');
+        if (!trigger || !dropdown) return;
+        trigger.addEventListener('click', e => {
+            e.stopPropagation();
+            dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+        });
+        document.addEventListener('click', e => {
+            if (!document.getElementById('detailIndMs')?.contains(e.target))
+                dropdown.style.display = 'none';
+        });
+        document.getElementById('detailIndAll').addEventListener('click', () => {
+            selectedIndicators = [...availableIndicatorsList];
+            updateDetailIndPills();
+            applyTableFilters();
+        });
+        document.getElementById('detailIndClear').addEventListener('click', () => {
+            selectedIndicators = [];
+            updateDetailIndPills();
+            applyTableFilters();
+        });
+    }
+
+    function populateDetailIndPills(indicators) {
+        const container = document.getElementById('detailIndPills');
+        if (!container) return;
+        container.innerHTML = '';
+        indicators.forEach(ind => {
+            const label = document.createElement('label');
+            label.className = 'ind-ms-pill' + (selectedIndicators.includes(ind) ? ' selected' : '');
+            label.innerHTML = `<input type="checkbox" value="${ind}" ${selectedIndicators.includes(ind) ? 'checked' : ''}>${macdDisplay(ind)}`;
+            label.querySelector('input').addEventListener('change', function () {
+                if (this.checked) { if (!selectedIndicators.includes(ind)) selectedIndicators.push(ind); }
+                else { selectedIndicators = selectedIndicators.filter(i => i !== ind); }
+                label.classList.toggle('selected', this.checked);
+                updateDetailIndTriggerText();
+                applyTableFilters();
+            });
+            container.appendChild(label);
+        });
+        updateDetailIndTriggerText();
+    }
+
+    function updateDetailIndPills() {
+        document.querySelectorAll('#detailIndPills .ind-ms-pill').forEach(pill => {
+            const cb = pill.querySelector('input');
+            const checked = selectedIndicators.includes(cb.value);
+            cb.checked = checked;
+            pill.classList.toggle('selected', checked);
+        });
+        updateDetailIndTriggerText();
+    }
+
+    function updateDetailIndTriggerText() {
+        const el = document.getElementById('detailIndTriggerText');
+        if (!el) return;
+        if (selectedIndicators.length === 0 || selectedIndicators.length === availableIndicatorsList.length)
+            el.textContent = 'All Indicators';
+        else if (selectedIndicators.length <= 3)
+            el.textContent = selectedIndicators.map(macdDisplay).join(', ');
+        else
+            el.textContent = `${selectedIndicators.length} Indicators`;
+    }
+
+    async function loadInitialData() {
+        try {
+            document.getElementById('loadingState').style.display = 'block';
+
+            // Fetch TradeStatus mapping dynamically
+            try {
+                const statusResp = await fetch('/api/trade-statuses');
+                TradeStatus = await statusResp.json();
+            } catch (e) {
+                console.error("Failed to load TradeStatus:", e);
+            }
+
+            // Fetch indicators for this symbol
+            const resp = await fetch(`/api/sell-signals/indicators?symbol=${encodeURIComponent(symbol)}`);
+            const data = await resp.json();
+            availableIndicatorsList = data.map(r => r.indicator).sort();
+
+            if (initialIndicatorParam !== 'ALL') {
+                selectedIndicators = initialIndicatorParam.split(',').filter(i => availableIndicatorsList.includes(i));
+            } else {
+                selectedIndicators = [];
+            }
+
+            populateDetailIndPills(availableIndicatorsList);
+            await loadPerformanceData();
+        } catch (err) {
+            showError(err.message);
+        }
+    }
+
+    async function loadPerformanceData() {
+        try {
+            document.getElementById('loadingState').style.display = 'block';
+            document.getElementById('resultsSection').style.display = 'none';
+
+            const indParam = selectedIndicators.length > 0 ? selectedIndicators.join(',') : 'ALL';
+            let apiUrl = `/api/sell-performance/analyze?symbol=${encodeURIComponent(symbol)}&indicator=${encodeURIComponent(indParam)}&target=${target}&days=${days}`;
+            if (toDate) apiUrl += `&to_date=${toDate}`;
+
+            const resp = await fetch(apiUrl);
+            const data = await resp.json();
+            if (data.error) throw new Error(data.error);
+
+            allTradesData = (data.details || []).sort((a, b) => new Date(b.buyDate) - new Date(a.buyDate));
+
+            // Keep only dates where ALL selected indicators fired together.
+            if (selectedIndicators.length > 1) {
+                allTradesData = filterToCommonDates(allTradesData, selectedIndicators);
+            }
+
+            applyTableFilters();
+            document.getElementById('loadingState').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'block';
+        } catch (err) {
+            showError('Failed to load: ' + err.message);
+        }
+    }
+
+    function filterToCommonDates(trades, indicators) {
+        const dateSets = {};
+        indicators.forEach(ind => { dateSets[ind] = new Set(); });
+        trades.forEach(t => {
+            if (dateSets[t.indicator]) dateSets[t.indicator].add(t.buyDate);
+        });
+
+        let commonDates = null;
+        indicators.forEach(ind => {
+            commonDates = commonDates === null
+                ? new Set(dateSets[ind] || [])
+                : new Set([...commonDates].filter(d => (dateSets[ind] || new Set()).has(d)));
+        });
+        if (!commonDates || commonDates.size === 0) return [];
+
+        const mergedTrades = [];
+        const seenDates = new Set();
+        trades.forEach(t => {
+            if (commonDates.has(t.buyDate) && !seenDates.has(t.buyDate)) {
+                const mergedTrade = { ...t };
+                mergedTrade.indicator = indicators.join(',');
+                mergedTrades.push(mergedTrade);
+                seenDates.add(t.buyDate);
+            }
+        });
+        return mergedTrades;
+    }
+
+    function computeStats(trades) {
+        const COMPLETED = new Set([4, 5, 7, 9]);  // DONE=4, LEAVE=5, CLOSED=7, LEFTOUT=9
+        // Helper: map legacy result strings → status int via TradeStatus
+        const resultToStatus = (r) => {
+            if (r === 'SUCCESS') return TradeStatus.DONE     ?? 4;
+            if (r === 'SOLD_OUT') return TradeStatus.LEFTOUT ?? 9;
+            if (r === 'NOT_TRADED') return TradeStatus.NA    ?? 6;
+            return TradeStatus.IN_PROCESS ?? 3;
+        };
+        const dateBest = {};
+        trades.forEach(t => {
+            const d = t.buyDate;
+            const status = t.status !== undefined ? t.status : resultToStatus(t.result);
+            const pl = parseFloat(t.profitLoss) || 0;
+            if (!dateBest[d]) {
+                dateBest[d] = { pl, status: status };
+            } else {
+                const ex = dateBest[d];
+                if (COMPLETED.has(status) && !COMPLETED.has(ex.status)) {
+                    dateBest[d] = { pl, status: status };
+                } else if (COMPLETED.has(status) && COMPLETED.has(ex.status) && pl > ex.pl) {
+                    dateBest[d] = { pl, status: status };
+                } else if ((status === 3 || status === 1 || status === 2) && ex.status === 6) {  // IN_PROCESS=3, PENDING=1, PICKED=2, NA=6
+                    dateBest[d] = { pl, status: status };
+                }
+            }
+        });
+        let succ = 0, sold = 0, open = 0, nt = 0, totalPL = 0;
+        Object.values(dateBest).forEach(v => {
+            if (v.status === 4) { succ++; totalPL += v.pl; }        // DONE
+            else if (v.status === 9) { sold++; totalPL += v.pl; }   // LEFTOUT
+            else if (v.status === 3 || v.status === 2 || v.status === 1) open++;  // IN_PROCESS, PICKED, PENDING
+            else if (v.status === 6) nt++;  // NA
+        });
+        const total = Object.keys(dateBest).length;
+        const completed_for_rate = succ + sold;
+        return { total, succ, sold, open, nt, rate: completed_for_rate > 0 ? (succ / completed_for_rate * 100) : 0, totalPL };
+    }
+
+    function updateSummaryStats(s) {
+        document.getElementById('totalSignals').textContent = s.total;
+        document.getElementById('successfulTrades').textContent = s.succ;
+        document.getElementById('soldTrades').textContent = s.sold;
+        document.getElementById('openTrades').textContent = s.open;
+        document.getElementById('notTradedTrades').textContent = s.nt;
+        document.getElementById('successRate').textContent = s.rate.toFixed(1) + '%';
+        const plEl = document.getElementById('avgProfitLoss');
+        const completed = s.succ + s.sold;
+        const avgPL = completed > 0 ? (s.totalPL / completed) : 0;
+        plEl.textContent = (avgPL >= 0 ? '+' : '') + avgPL.toFixed(2) + '%';
+        plEl.parentElement.className = 'stat-item ' + (avgPL >= 0 ? 'profit' : 'failure');
+    }
+
+    function applyTableFilters() {
+        let filtered = [...allTradesData];
+        if (selectedIndicators.length === 1 && selectedIndicators.length < availableIndicatorsList.length)
+            filtered = filtered.filter(t => selectedIndicators.includes(t.indicator));
+
+        updateSummaryStats(computeStats(filtered));
+        displayTrades(filtered);
+    }
+
+    function displayTrades(trades) {
+        const tbody = document.getElementById('tradesTableBody');
+        tbody.innerHTML = '';
+        if (trades.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding: 2rem;">No trades match the filters</td></tr>';
+            return;
+        }
+        trades.forEach(trade => {
+            const buyPrice = parseFloat(trade.buyPrice);
+            const targetPrice = trade.targetPrice ? parseFloat(trade.targetPrice) : null;
+            const highReached = trade.maxPriceReached ? parseFloat(trade.maxPriceReached) : null;
+            const lowReached = trade.minPriceReached ? parseFloat(trade.minPriceReached) : null;
+            const exitPrice = trade.exitPrice ? parseFloat(trade.exitPrice) : null;
+            const pl = parseFloat(trade.profitLoss) || 0;
+
+            // Helper: map legacy result strings → status int via TradeStatus
+            const resultToStatus = (r) => {
+                if (r === 'SUCCESS') return TradeStatus.DONE     ?? 4;
+                if (r === 'SOLD_OUT') return TradeStatus.LEFTOUT ?? 9;
+                if (r === 'NOT_TRADED') return TradeStatus.NA    ?? 6;
+                return TradeStatus.IN_PROCESS ?? 3;
+            };
+            const status = trade.status !== undefined ? trade.status : resultToStatus(trade.result);
+
+            let resultClass = '', resultText = '', execHtml = '';
+            // Helper: get display name from TradeStatus by numeric value
+            const statusName = (s) => Object.keys(TradeStatus).find(k => TradeStatus[k] === s)?.replace(/_/g, ' ') || String(s);
+
+            if (status === 4) {  // DONE
+                resultClass = 'result-success'; resultText = statusName(4);
+                execHtml = '<span style="color:#059669;font-weight:bold;font-size:0.68rem;">✓ EXECUTED</span>';
+            } else if (status === 9) {  // LEFTOUT
+                resultClass = 'result-sold'; resultText = statusName(9);
+                execHtml = '<span style="color:#059669;font-weight:bold;font-size:0.68rem;">✓ EXECUTED</span>';
+            } else if (status === 6) {  // NA
+                resultClass = 'result-not-traded'; resultText = statusName(6);
+                execHtml = '<span style="color:#94a3b8;font-weight:bold;font-size:0.68rem;">✗ NOT EXECUTED</span>';
+            } else {  // IN_PROCESS=3, PICKED=2, PENDING=1
+                resultClass = 'result-open';
+                resultText = statusName(status);
+                if (trade.firstDayHigh && parseFloat(trade.firstDayHigh) >= buyPrice)
+                    execHtml = '<span style="color:#059669;font-weight:bold;font-size:0.68rem;">✓ EXECUTED</span>';
+                else if (!trade.firstDayHigh)
+                    execHtml = '<span style="color:#94a3b8;font-size:0.68rem;">-</span>';
+                else
+                    execHtml = '<span style="color:#94a3b8;font-weight:bold;font-size:0.68rem;">✗ NOT EXECUTED</span>';
+            }
+
+            const fdDisplay = (trade.firstDayLow && trade.firstDayHigh)
+                ? `₹${parseFloat(trade.firstDayLow).toFixed(2)} - ₹${parseFloat(trade.firstDayHigh).toFixed(2)}`
+                : '-';
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${formatDate(trade.buyDate)}</td>
+                <td>${macdDisplay(trade.indicator)}</td>
+                <td>₹${buyPrice.toFixed(2)}</td>
+                <td style="background:#f8fafc; border-left:1px dashed #e2e8f0; border-right:1px dashed #e2e8f0;">${fdDisplay}</td>
+                <td>${execHtml}</td>
+                <td style="color:#be123c;">${targetPrice ? `₹${targetPrice.toFixed(2)}` : '-'}</td>
+                <td style="color:#059669;">${lowReached ? `₹${lowReached.toFixed(2)}` : '-'}</td>
+                <td style="color:#dc2626;">${highReached ? `₹${highReached.toFixed(2)}` : '-'}</td>
+                <td>${exitPrice ? `₹${exitPrice.toFixed(2)}` : '-'}</td>
+                <td>${trade.daysChecked || 0}</td>
+                <td><span class="badge ${resultClass}">${resultText}</span></td>
+                <td style="color:${pl >= 0 ? '#059669' : '#dc2626'}; font-weight:900;">
+                    ${(pl >= 0 ? '+' : '') + pl.toFixed(2) + '%'}
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function formatDate(d) {
+        if (!d) return '-';
+        const dt = new Date(d);
+        return `${String(dt.getDate()).padStart(2, '0')}-${String(dt.getMonth() + 1).padStart(2, '0')}-${dt.getFullYear()}`;
+    }
+
+    function showError(msg) {
+        document.getElementById('loadingState').innerHTML = `
+            <div style="text-align:center;padding:2rem;">
+                <p style="font-size:0.8rem;color:#ef4444;font-weight:bold;text-transform:uppercase;">⚠️ Error: ${msg}</p>
+            </div>`;
+    }
+</script>
+
+<style>
+    .scanner-detail-page {
+        max-width: 100%;
+        margin: 0 auto;
+    }
+
+    .detail-header {
+        background: #fff;
+        padding: 1rem;
+        margin-top: -32px;
+        margin-bottom: 1rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .detail-header h1 {
+        font-size: 1.25rem;
+        font-weight: 900;
+        margin: 0;
+        color: #0f172a;
+    }
+
+    .header-params {
+        display: flex;
+        gap: 1rem;
+        background: #f8fafc;
+        padding: 0.5rem 1rem;
+        border-radius: 999px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .header-params span {
+        font-size: 0.65rem;
+        color: #64748b;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .header-params strong {
+        color: #0f172a;
+        font-size: 0.8rem;
+    }
+
+    .section {
+        background: white;
+        padding: 1rem;
+        border-radius: 1rem;
+        border: 1px solid #e2e8f0;
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .section-header h2 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 900;
+        color: #0f172a;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.7rem;
+    }
+
+    .data-table th,
+    .data-table td {
+        padding: 0.75rem 0.5rem;
+        text-align: center;
+        border-bottom: 1px solid #f1f5f9;
+        font-weight: 600;
+        color: #475569;
+    }
+
+    .data-table th {
+        background: #f8fafc;
+        font-weight: 800;
+        color: #64748b;
+        text-transform: uppercase;
+    }
+
+    .badge {
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.6rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        border: 1px solid transparent;
+    }
+
+    .result-success {
+        background: #ecfdf5;
+        color: #059669;
+        border-color: #a7f3d0;
+    }
+
+    .result-sold {
+        background: #fffbeb;
+        color: #d97706;
+        border-color: #fde68a;
+    }
+
+    .result-open {
+        background: #eff6ff;
+        color: #2563eb;
+        border-color: #bfdbfe;
+    }
+
+    .result-not-traded {
+        background: #f8fafc;
+        color: #64748b;
+        border-color: #e2e8f0;
+    }
+</style>
+{% endblock %}

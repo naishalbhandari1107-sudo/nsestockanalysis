@@ -1,0 +1,369 @@
+{% extends "base.html" %}
+{% block title %}Best Indicator Picks - NSE Analytics{% endblock %}
+
+{% block content %}
+<div class="space-y-1 mt-[-32px]">
+    
+    <!-- Top Bar Discovery -->
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-soft p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+            <h1 class="text-lg font-black text-slate-900 tracking-tight leading-tight">Best Indicator Signal Discovery</h1>
+            <p class="text-[10px] text-slate-500 font-medium">Best indicator per asset from full signal history (not limited to today’s signals).</p>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-100">
+            <div class="flex flex-col px-2 border-r border-slate-200">
+                <label class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Expected Rise %</label>
+                <input type="number" id="bp-target" value="5" min="1" max="100" step="0.5" class="bg-transparent text-xs font-black text-slate-800 outline-none w-10">
+            </div>
+            <div class="flex flex-col px-2 border-r border-slate-200">
+                <label class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">Days</label>
+                <input type="number" id="bp-days" value="20" min="1" max="365" step="1" class="bg-transparent text-xs font-black text-slate-800 outline-none w-10">
+            </div>
+            <button onclick="loadBestPicks()" class="bg-primary text-white font-black text-[9px] px-4 py-2 rounded-xl hover:bg-primary-dark shadow-md shadow-primary/20 transition-all active:scale-95 uppercase tracking-widest">
+                DISCOVER ALPHA
+            </button>
+        </div>
+    </section>
+
+    <div id="bp-results" class="hidden animate-in fade-in slide-in-from-bottom-2 duration-500 mt-0">
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-soft overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-50 flex flex-col md:flex-row md:items-center justify-between gap-3 pl-2">
+                <div id="bp-meta" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest"></div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center gap-1.5 px-2 py-1 bg-slate-50 rounded-lg border border-slate-100">
+                        <input type="checkbox" id="bp-date-filter-chk" onchange="toggleBpDatePicker()" class="w-3.5 h-3.5 rounded text-primary focus:ring-primary/20 cursor-pointer">
+                        <label for="bp-date-filter-chk" class="text-[10px] font-bold text-slate-600 cursor-pointer">Filter Date</label>
+                    </div>
+                    <div id="bp-date-picker-wrap" class="hidden animate-in zoom-in-95">
+                        <input type="date" id="bp-date-input" class="bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-[10px] font-bold text-slate-700 outline-none focus:bg-white focus:border-primary transition-all">
+                        <button onclick="applyBpDateFilter()" class="ml-1.5 px-2 py-1 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-primary transition-all">Apply</button>
+                    </div>
+                    <div class="relative w-48">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
+                        <input type="text" id="bp-search" class="w-full bg-slate-50 border-transparent focus:bg-white focus:border-primary/20 focus:ring-4 focus:ring-primary/5 rounded-xl py-1.5 pl-8 pr-3 text-[10px] font-bold transition-all outline-none" placeholder="Find asset..." oninput="filterBpTable()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pagination Top -->
+            <div class="px-4 py-2 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between">
+                <div id="bp-pagination-info" class="text-[10px] font-bold text-slate-500 uppercase tracking-widest"></div>
+                <div id="bp-pagination-buttons" class="flex items-center gap-2"></div>
+            </div>
+
+            <!-- Best Picks Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full data-table">
+                    <thead>
+                        <tr class="bg-slate-900 text-[10px] font-black text-white uppercase tracking-widest">
+                            <th class="py-2 px-4 text-left border-b border-slate-800">Rank</th>
+                            <th class="py-2 px-3 text-left border-b border-slate-800">Asset</th>
+                            <th class="py-2 px-3 text-left border-b border-slate-800">Indicator</th>
+                            <th class="py-2 px-3 text-center border-b border-slate-800">Ratio</th>
+                            <th class="py-2 px-3 text-center border-b border-slate-800">Signals</th>
+                            <th class="py-2 px-3 text-center border-b border-slate-800">LTP</th>
+                            <th class="py-2 px-4 text-right border-b border-slate-800">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bp-tbody" class="divide-y divide-slate-50"></tbody>
+                </table>
+            </div>
+
+            <!-- Pagination Bottom -->
+            <div class="px-4 py-2 bg-slate-50/30 border-t border-slate-50 flex justify-center">
+                <div id="bp-pagination-bottom-buttons" class="flex items-center gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- States -->
+    <div id="bp-loading" style="display: none; position: fixed; inset: 0; z-index: 100; background: rgba(248,250,252,0.85); backdrop-filter: blur(4px); align-items: center; justify-content: center;">
+        <div style="position:relative;background:rgba(255,255,255,0.85);backdrop-filter:blur(24px);border:1px solid rgba(0,208,156,0.15);border-radius:28px;box-shadow:0 20px 60px rgba(0,208,156,0.08),0 4px 24px rgba(0,0,0,0.06);padding:3rem 3.5rem;text-align:center;overflow:hidden;min-width:340px;max-width:480px;">
+            <div style="position:absolute;width:200px;height:200px;background:radial-gradient(circle,rgba(0,208,156,0.2),transparent 70%);top:-60px;left:-60px;border-radius:50%;filter:blur(60px);pointer-events:none;opacity:0.4;animation:float1 6s ease-in-out infinite alternate;"></div>
+            <div style="position:absolute;width:160px;height:160px;background:radial-gradient(circle,rgba(80,118,238,0.18),transparent 70%);bottom:-50px;right:-50px;border-radius:50%;filter:blur(60px);pointer-events:none;opacity:0.4;animation:float2 6s ease-in-out infinite alternate;"></div>
+            <div style="position:relative;width:80px;height:80px;margin:0 auto 1.5rem;">
+                <div style="position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#00D09C;border-right-color:rgba(0,208,156,0.3);animation:spin1 1s linear infinite;"></div>
+                <div style="position:absolute;inset:10px;border-radius:50%;border:3px solid transparent;border-top-color:#5076EE;border-left-color:rgba(80,118,238,0.3);animation:spin1 0.7s linear infinite reverse;"></div>
+                <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.4rem;animation:pulse1 2s ease-in-out infinite;">🔍</span>
+            </div>
+            <p style="font-size:1.1rem;font-weight:900;background:linear-gradient(135deg,#0f172a 0%,#00D09C 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:0.3rem;letter-spacing:-0.02em;">Calculating Backtest Matrices</p>
+            <p style="font-size:0.72rem;color:#94a3b8;font-weight:600;margin-bottom:0.5rem;">Analyzing historical performance...</p>
+            <p id="bp-loading-elapsed" style="font-size:0.8rem;color:#64748b;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:1.2rem;">Elapsed: 0s</p>
+            <div style="display:flex;align-items:center;justify-content:center;gap:6px;">
+                <span style="display:block;width:6px;height:6px;border-radius:50%;background:#00D09C;animation:bounce1 1.2s ease-in-out infinite;"></span>
+                <span style="display:block;width:6px;height:6px;border-radius:50%;background:#5076EE;animation:bounce1 1.2s ease-in-out infinite;animation-delay:0.2s;"></span>
+                <span style="display:block;width:6px;height:6px;border-radius:50%;background:#00D09C;opacity:0.5;animation:bounce1 1.2s ease-in-out infinite;animation-delay:0.4s;"></span>
+            </div>
+        </div>
+    </div>
+    <style>
+    @keyframes float1{0%{transform:translate(0,0) scale(1);}100%{transform:translate(12px,12px) scale(1.1);}}
+    @keyframes float2{0%{transform:translate(0,0) scale(1);}100%{transform:translate(-12px,-12px) scale(1.08);}}
+    @keyframes spin1{to{transform:rotate(360deg);}}
+    @keyframes pulse1{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.7;transform:scale(0.92);}}
+    @keyframes bounce1{0%,80%,100%{transform:translateY(0);}40%{transform:translateY(-8px);}}
+    </style>
+
+    <div id="bp-empty" class="hidden py-20 text-center">
+        <div class="text-4xl mb-3">🔍</div>
+        <h3 class="text-lg font-black text-slate-900 mb-1">No Ranked Assets Found</h3>
+        <p class="text-slate-500 text-sm">Try adjusting target % or days, or use Filter Date for a specific session.</p>
+    </div>
+</div>
+
+<script>
+
+
+let _bpAllResults = [];
+let _bpFilteredResults = [];
+let _bpCurrentPage = 1;
+const BP_ITEMS_PER_PAGE = 50;
+let _bpCurrentTarget = 5;
+let _bpCurrentDays = 20;
+let _bpLoadingStartedAt = null;
+let _bpLoadingTimerId = null;
+
+function formatBpElapsed(ms) {
+    const sec = Math.floor(ms / 1000);
+    if (sec < 60) return `${sec}s`;
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    if (m < 60) return s ? `${m}m ${s}s` : `${m}m`;
+    const h = Math.floor(m / 60);
+    const rm = m % 60;
+    return rm ? `${h}h ${rm}m` : `${h}h`;
+}
+
+function startBpLoading() {
+    const el = document.getElementById('bp-loading');
+    const elapsedEl = document.getElementById('bp-loading-elapsed');
+    if (!el) return;
+    stopBpLoading(false);
+    _bpLoadingStartedAt = Date.now();
+    if (elapsedEl) elapsedEl.textContent = 'Elapsed: 0s';
+    el.style.display = 'flex';
+    _bpLoadingTimerId = setInterval(() => {
+        if (!_bpLoadingStartedAt || !elapsedEl) return;
+        elapsedEl.textContent = 'Elapsed: ' + formatBpElapsed(Date.now() - _bpLoadingStartedAt);
+    }, 250);
+}
+
+function stopBpLoading() {
+    const hide = arguments.length === 0 ? true : arguments[0];
+    if (_bpLoadingTimerId) {
+        clearInterval(_bpLoadingTimerId);
+        _bpLoadingTimerId = null;
+    }
+    const elapsedEl = document.getElementById('bp-loading-elapsed');
+    if (_bpLoadingStartedAt && elapsedEl) {
+        elapsedEl.textContent = 'Elapsed: ' + formatBpElapsed(Date.now() - _bpLoadingStartedAt);
+    }
+    _bpLoadingStartedAt = null;
+    if (hide) {
+        const el = document.getElementById('bp-loading');
+        if (el) el.style.display = 'none';
+    }
+}
+
+function toggleBpDatePicker() {
+    const chk  = document.getElementById('bp-date-filter-chk');
+    const wrap = document.getElementById('bp-date-picker-wrap');
+    if (chk.checked) {
+        wrap.classList.remove('hidden');
+        wrap.classList.add('inline-flex');
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('bp-date-input').value = today;
+    } else {
+        wrap.classList.add('hidden');
+        wrap.classList.remove('inline-flex');
+        renderBpTable(_bpAllResults, _bpCurrentTarget, _bpCurrentDays);
+        document.getElementById('bp-meta').innerHTML = `Aggregated intelligence from signal history`;
+    }
+}
+
+async function loadBestPicks() {
+    const target = document.getElementById('bp-target').value || 5;
+    const days   = document.getElementById('bp-days').value   || 20;
+    _bpCurrentTarget = target;
+    _bpCurrentDays   = days;
+
+    document.getElementById('bp-results').classList.add('hidden');
+    document.getElementById('bp-empty').classList.add('hidden');
+    startBpLoading();
+
+    document.getElementById('bp-date-filter-chk').checked = false;
+    document.getElementById('bp-date-picker-wrap').classList.add('hidden');
+
+    try {
+        const resp = await fetch(`/api/best-picks?target=${target}&days=${days}`);
+        const data = await resp.json();
+        stopBpLoading();
+
+        if (data.error) { showNotification(data.error, 'error'); return; }
+        if (!data.results || data.results.length === 0) { document.getElementById('bp-empty').classList.remove('hidden'); return; }
+
+        _bpAllResults = data.results;
+        _bpFilteredResults = [..._bpAllResults];
+        _bpCurrentPage = 1;
+        const ld = data.latest_date ? ` · prices through ${data.latest_date}` : '';
+        document.getElementById('bp-meta').innerHTML = `System ranked <strong>${data.results.length} assets</strong> by historical best indicator${ld}`;
+        renderBpTable();
+        document.getElementById('bp-results').classList.remove('hidden');
+    } catch(e) { stopBpLoading(); showNotification(e.message, 'error'); }
+}
+
+function renderBpTable() {
+    const results = _bpFilteredResults;
+    const target = _bpCurrentTarget;
+    const days = _bpCurrentDays;
+    const tbody = document.getElementById('bp-tbody');
+    tbody.innerHTML = '';
+
+    // Pagination Logic
+    const totalItems = results.length;
+    const totalPages = Math.ceil(totalItems / BP_ITEMS_PER_PAGE);
+    if (_bpCurrentPage > totalPages) _bpCurrentPage = Math.max(1, totalPages);
+
+    const startIdx = (_bpCurrentPage - 1) * BP_ITEMS_PER_PAGE;
+    const paginated = results.slice(startIdx, startIdx + BP_ITEMS_PER_PAGE);
+
+    renderBpPagination(totalItems, totalPages);
+
+    paginated.forEach((r, i) => {
+        const globalIdx = startIdx + i;
+        const symClean = r.symbol.replace('NSE:', '');
+        const rate = r.success_rate;
+        const price = r.price ? '₹' + parseFloat(r.price).toLocaleString('en-IN', {minimumFractionDigits:2}) : '—';
+        const viewUrl = `/symbol?symbol=${encodeURIComponent(r.symbol)}&indicator=${encodeURIComponent(r.indicator)}&target=${target}&days=${days}`;
+
+        let rateColor = "text-rose-500 bg-rose-50 border-rose-100";
+        if (rate >= 70) rateColor = "text-emerald-500 bg-emerald-50 border-emerald-100";
+        else if (rate >= 50) rateColor = "text-amber-500 bg-amber-50 border-amber-100";
+
+        const tr = document.createElement('tr');
+        tr.className = "group hover:bg-slate-50/50 transition-colors";
+        tr.innerHTML = `
+            <td class="py-1 px-3 text-[10px] font-black text-slate-300 italic">#${globalIdx+1}</td>
+            <td class="py-1 px-3">
+                <div class="flex flex-col leading-tight">
+                    <span class="text-xs font-black text-slate-900 cursor-pointer" onclick="window.open('${viewUrl}', '_blank')">${symClean}</span>
+                </div>
+            </td>
+            <td class="py-1 px-3">
+                <span class="inline-flex items-center px-2 py-0.5 bg-slate-100 rounded-md border border-slate-200 text-[9px] font-bold text-slate-600">
+                    ${r.indicator_display}
+                </span>
+            </td>
+            <td class="py-1 px-3 text-center">
+                <span class="px-2 py-0.5 rounded-full text-[9px] font-black border ${rateColor}">
+                    ${rate.toFixed(1)}%
+                </span>
+            </td>
+            <td class="py-1 px-3 text-center">
+                <span class="text-xs font-black text-slate-800">${r.successes} <span class="text-slate-300">/</span> ${r.total_signals}</span>
+            </td>
+            <td class="py-1 px-3 text-center text-xs font-black text-slate-900 font-mono">${price}</td>
+            <td class="py-1 px-3 text-right">
+                <a href="${viewUrl}" class="inline-flex items-center justify-center h-7 px-3 bg-slate-900 border border-slate-900 rounded-lg text-[9px] font-black uppercase tracking-widest text-white hover:bg-primary hover:border-primary transition-all shadow-sm" target="_blank">
+                    Analyze
+                </a>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function renderBpPagination(totalItems, totalPages) {
+    const info = document.getElementById('bp-pagination-info');
+    const buttons = document.getElementById('bp-pagination-buttons');
+    const bottomButtons = document.getElementById('bp-pagination-bottom-buttons');
+    
+    if (!info || !buttons) return;
+
+    const start = totalItems === 0 ? 0 : (_bpCurrentPage - 1) * BP_ITEMS_PER_PAGE + 1;
+    const end = Math.min(totalItems, _bpCurrentPage * BP_ITEMS_PER_PAGE);
+    info.innerHTML = `Showing <strong>${start}-${end}</strong> of <strong>${totalItems}</strong> Assets`;
+
+    const createButtons = () => {
+        let html = '';
+        html += `<button onclick="handleBpPageChange(1)" ${_bpCurrentPage === 1 ? 'disabled' : ''} class="px-2 py-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-30 rounded text-[9px] font-black uppercase transition-all">First</button>`;
+        html += `<button onclick="handleBpPageChange(${_bpCurrentPage - 1})" ${_bpCurrentPage === 1 ? 'disabled' : ''} class="px-2 py-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-30 rounded text-[9px] font-black uppercase transition-all">Prev</button>`;
+        
+        let startPage = Math.max(1, _bpCurrentPage - 2);
+        let endPage = Math.min(totalPages, startPage + 4);
+        if (endPage === totalPages) startPage = Math.max(1, endPage - 4);
+
+        for (let i = startPage; i <= endPage; i++) {
+            html += `<button onclick="handleBpPageChange(${i})" class="w-6 h-6 flex items-center justify-center rounded text-[10px] font-black transition-all ${i === _bpCurrentPage ? 'bg-primary text-white' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}">${i}</button>`;
+        }
+
+        html += `<button onclick="handleBpPageChange(${_bpCurrentPage + 1})" ${_bpCurrentPage === totalPages || totalPages === 0 ? 'disabled' : ''} class="px-2 py-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-30 rounded text-[9px] font-black uppercase transition-all">Next</button>`;
+        html += `<button onclick="handleBpPageChange(${totalPages})" ${_bpCurrentPage === totalPages || totalPages === 0 ? 'disabled' : ''} class="px-2 py-1 bg-slate-100 hover:bg-slate-200 disabled:opacity-30 rounded text-[9px] font-black uppercase transition-all">Last</button>`;
+        return html;
+    };
+
+    const btnHtml = createButtons();
+    buttons.innerHTML = btnHtml;
+    if (bottomButtons) bottomButtons.innerHTML = btnHtml;
+}
+
+function handleBpPageChange(newPage) {
+    _bpCurrentPage = newPage;
+    renderBpTable();
+    const tableEl = document.querySelector('.data-table');
+    // if (tableEl) tableEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function applyBpDateFilter() {
+    const dateVal = document.getElementById('bp-date-input').value;
+    if (!dateVal) { alert('Please select a date'); return; }
+
+    const [yyyy, mm, dd] = dateVal.split('-');
+    const displayDate = `${dd}-${mm}-${yyyy}`;
+
+    startBpLoading();
+    document.getElementById('bp-results').classList.add('hidden');
+
+    try {
+        const resp = await fetch(`/api/best-picks?target=${_bpCurrentTarget}&days=${_bpCurrentDays}&date=${dateVal}`);
+        const data = await resp.json();
+
+        stopBpLoading();
+        document.getElementById('bp-results').classList.remove('hidden');
+
+        if (data.error || !data.results || data.results.length === 0) {
+            document.getElementById('bp-meta').innerHTML = `No  signals found for <strong>${displayDate}</strong>`;
+            document.getElementById('bp-tbody').innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400 font-bold italic text-sm">No signals on ${displayDate}</td></tr>`;
+            return;
+        }
+
+        document.getElementById('bp-meta').innerHTML = `assets with  signals on <strong>${displayDate}</strong> — ${data.results.length} found`;
+        _bpAllResults = data.results;
+        _bpFilteredResults = [..._bpAllResults];
+        _bpCurrentPage = 1;
+        renderBpTable();
+
+    } catch(e) {
+        stopBpLoading();
+        document.getElementById('bp-results').classList.remove('hidden');
+        showNotification(e.message, 'error');
+    }
+}
+
+document.addEventListener('DOMContentLoaded', loadBestPicks);
+
+function filterBpTable() {
+    const term = document.getElementById('bp-search').value.toLowerCase().trim();
+    if (!term) {
+        _bpFilteredResults = [..._bpAllResults];
+    } else {
+        _bpFilteredResults = _bpAllResults.filter(r => 
+            r.symbol.toLowerCase().includes(term) || 
+            r.indicator_display.toLowerCase().includes(term)
+        );
+    }
+    _bpCurrentPage = 1;
+    renderBpTable();
+}
+</script>
+{% endblock %}

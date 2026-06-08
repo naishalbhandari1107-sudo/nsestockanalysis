@@ -1,0 +1,255 @@
+/* 
+ * High-Performance Fintech Theme 
+ * Consolidating all essential styles for the new UI.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+    --primary: #00D09C;
+    --primary-glow: rgba(0, 208, 156, 0.15);
+    --secondary: #5076EE;
+    --success: #00D09C;
+    --danger: #FF5252;
+    --warning: #FFAB40;
+    --surface: #ffffff;
+    --background: #f8fafc;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+}
+
+/* Base Refinements */
+body {
+    background-color: var(--background);
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow-x: hidden;
+    line-height: 1.5;
+}
+
+/* Custom Component Utilities */
+.glass-effect {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.premium-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+    transition: all 0.25s ease;
+}
+
+.premium-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.04);
+}
+
+/* Table Enhancements (For components not yet Tailwind-ified) */
+.data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.data-table th {
+    @apply bg-slate-50/50 text-[9px] font-black text-slate-400 uppercase tracking-widest py-2.5 px-4 border-b border-slate-100 text-left;
+}
+
+.data-table td {
+    @apply py-2.5 px-4 border-b border-slate-50 text-xs font-medium text-slate-600 transition-colors;
+}
+
+/* Animations */
+@keyframes fadeInSlideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-page {
+    animation: fadeInSlideUp 0.6s ease-out forwards;
+}
+
+/* Data Status Indicators */
+.win-rate-high { color: var(--success); font-weight: 900; }
+.win-rate-mid { color: var(--warning); font-weight: 900; }
+.win-rate-low { color: var(--danger); font-weight: 900; }
+
+.badge-rate {
+    @apply px-3 py-1 rounded-full text-[11px] font-black border uppercase tracking-widest;
+}
+
+/* Multi-select Indicator Dropdown */
+.indicator-group {
+    position: relative;
+}
+
+.indicator-multiselect {
+    position: relative;
+}
+
+.indicator-trigger {
+    user-select: none;
+    white-space: nowrap;
+}
+
+.indicator-dropdown {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 200;
+    width: 320px;
+    max-height: 380px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid rgba(0, 208, 156, 0.2);
+    border-radius: 14px;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.10), 0 4px 16px rgba(0,208,156,0.06);
+    padding: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #e2e8f0 transparent;
+}
+
+.ind-pill input {
+    display: none;
+}
+
+.ind-pill span {
+    display: inline-block;
+    padding: 4px 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s, border-color 0.12s, box-shadow 0.12s;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.ind-pill span:hover {
+    border-color: #00D09C;
+    color: #00D09C;
+}
+
+.ind-pill input:checked + span {
+    background: #00D09C !important;
+    color: #ffffff !important;
+    border-color: #00D09C !important;
+    box-shadow: 0 2px 8px rgba(0,208,156,0.25);
+    font-weight: 900;
+}
+
+/* When .selected class is toggled on the label (performance.js pattern) */
+.ind-pill.selected span {
+    background: #00D09C !important;
+    color: #ffffff !important;
+    border-color: #00D09C !important;
+    box-shadow: 0 2px 8px rgba(0,208,156,0.25);
+    font-weight: 900;
+}
+
+/* Sidebar Active State Fix */
+.sidebar-item-active { 
+    @apply bg-primary/10 text-primary border-r-4 border-primary !important;
+}
+
+/* Scrollbar Modernization */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; border: 2px solid transparent; background-clip: content-box; }
+
+/* Global Utilities */
+.flex-center { display: flex; align-items: center; justify-content: center; }
+
+/* Indicator Dropdown Badges */
+.indicator-controls {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.btn-select-all,
+.btn-clear-all {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+}
+
+.btn-select-all {
+    background: #ecfdf5;
+    color: #059669;
+    border-color: #a7f3d0;
+}
+
+.btn-select-all:hover {
+    background: #d1fae5;
+}
+
+.btn-clear-all {
+    background: #fef2f2;
+    color: #dc2626;
+    border-color: #fecaca;
+}
+
+.btn-clear-all:hover {
+    background: #fee2e2;
+}
+
+.indicator-badges-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.indicator-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.375rem;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #475569;
+    user-select: none;
+}
+
+.indicator-badge:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+}
+
+.indicator-badge.selected {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+}
+
+.indicator-badge.sma { border-left: 3px solid #3b82f6; }
+.indicator-badge.rsi { border-left: 3px solid #f59e0b; }
+.indicator-badge.bb { border-left: 3px solid #8b5cf6; }
+.indicator-badge.bb-lower { border-left-color: #10b981; }
+.indicator-badge.bb-upper { border-left-color: #ef4444; }
+.indicator-badge.bb-middle { border-left-color: #f59e0b; }
+.indicator-badge.macd { border-left: 3px solid #ec4899; }
+.indicator-badge.stoch { border-left: 3px solid #06b6d4; }
+
+

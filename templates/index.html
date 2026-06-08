@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}Market Dashboard - NSE Analytics{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Professional Table Header Style */
+    .results-table-container .data-table>thead,
+    .results-table-container .data-table>thead>tr {
+        background: #0f172a !important;
+        color: #ffffff !important;
+    }
+
+    .results-table-container .data-table>thead>tr>th {
+        color: #ffffff !important;
+        background: transparent !important;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+        padding: 0.5rem 0.5rem !important;
+        font-size: 11px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        border-bottom: 2px solid rgba(255,255,255,0.1);
+    }
+
+    .results-table-container .data-table td {
+        @apply py-2 px-3 border-b border-slate-50 text-sm font-medium text-slate-600 transition-colors;
+    }
+
+    .results-table-container .data-table tr:hover td {
+        @apply bg-slate-50/50 text-slate-900;
+    }
+    
+    /* Ensure rows are not clickable */
+    .results-table-container .data-table tbody tr {
+        cursor: default !important;
+    }
+    
+    /* Only button should look clickable */
+    .results-table-container .data-table .btn-view {
+        cursor: pointer !important;
+    }
+
+    /* ── Same-company grouping ── */
+    /* First row of a group: top border accent */
+    .results-table-container .data-table tr.company-group-start td {
+        border-top: 2px solid #e2e8f0 !important;
+        background: #fafbfc;
+    }
+    /* Continuation rows: dimmed, left-indented feel */
+    .results-table-container .data-table tr.company-group-member:not(.company-group-start) td {
+        background: #f8fafc;
+        opacity: 0.82;
+    }
+    .results-table-container .data-table tr.company-group-member:not(.company-group-start):hover td {
+        opacity: 1;
+    }
+    /* Continuation symbol text */
+    .company-continuation {
+        font-size: 10px;
+        font-weight: 700;
+        color: #94a3b8;
+        padding-left: 4px;
+        font-style: italic;
+    }
+    /* Sub-label under company name */
+    .company-sub {
+        display: block;
+        font-size: 9px;
+        font-weight: 700;
+        color: #00D09C;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-top: 1px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+    
+    <!-- Control Center / Filters Bar (Compact 1-Row) -->
+    <section class="bg-white border border-slate-200 rounded-2xl shadow-soft -mt-[30px] p-2 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div class="flex-shrink-0">
+            <h1 class="text-lg font-black text-slate-900 tracking-tight leading-tight">Market Dashboard</h1>
+            <p class="text-[11px] text-slate-500 font-medium flex items-center gap-2">
+                <span id="latestDate">Latest: -</span>
+                <span class="w-1 h-1 bg-slate-300 rounded-full"></span>
+                <span>Real-time active</span>
+            </p>
+        </div>
+
+        <div class="flex flex-col lg:flex-row items-end gap-4 w-full xl:w-auto justify-end">
+            <div class="space-y-1 w-full lg:w-auto flex-1 min-w-[160px] relative z-[60]">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1 text-primary">Indicator</label>
+                <div class="indicator-group">
+                    <div class="indicator-multiselect h-8" id="indicatorMultiSelectDash">
+                        <div class="indicator-trigger bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary border rounded-lg h-full px-2 flex items-center justify-between cursor-pointer transition-all" id="indicatorsToggle">
+                            <span id="indicatorCount" class="text-[10px] font-black uppercase tracking-wider">ALL SELECTED</span>
+                            <span class="text-[8px]">▼</span>
+                        </div>
+                        <div class="indicator-dropdown" id="indicatorsList" style="display:none;">
+                            <div class="flex gap-2 mb-3">
+                                <button id="btnSelectAllIndicators" class="flex-1 py-1.5 bg-emerald-50 text-emerald-600 font-black text-[9px] rounded-lg">✓ SELECT ALL</button>
+                                <button id="btnClearAllIndicators" class="flex-1 py-1.5 bg-rose-50 text-rose-600 font-black text-[9px] rounded-lg">✕ CLEAR ALL</button>
+                            </div>
+                            <div class="ind-pills-container max-h-60 overflow-y-auto space-y-3 pr-1">
+                                <div class="space-y-2">
+                                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Moving Averages</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <label class="ind-pill"><input type="checkbox" value="SMA5" checked> <span>SMA 5</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="SMA10" checked> <span>SMA 10</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="SMA20" checked> <span>SMA 20</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="SMA50" checked> <span>SMA 50</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="SMA100" checked> <span>SMA 100</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="SMA200" checked> <span>SMA 200</span></label>
+                                    </div>
+                                </div>
+                                <div class="space-y-2 pt-2 border-t border-slate-50">
+                                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Oscillators</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <label class="ind-pill"><input type="checkbox" value="RSI7" checked> <span>RSI 7</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="RSI14" checked> <span>RSI 14</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="RSI21" checked> <span>RSI 21</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="RSI50" checked> <span>RSI 50</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="RSI80" checked> <span>RSI 80</span></label>
+                                    </div>
+                                </div>
+                                <div class="space-y-2 pt-2 border-t border-slate-50">
+                                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Volatility</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <label class="ind-pill"><input type="checkbox" value="BB10_Lower" checked> <span>BB 10 L</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="BB20_Lower" checked> <span>BB 20 L</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="BB50_Lower" checked> <span>BB 50 L</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="BB100_Lower" checked> <span>BB 100 L</span></label>
+                                    </div>
+                                </div>
+                                <div class="space-y-2 pt-2 border-t border-slate-50">
+                                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">MACD</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <label class="ind-pill"><input type="checkbox" value="Short" checked> <span>Short</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="Long" checked> <span>Long</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="Standard" checked> <span>Standard</span></label>
+                                    </div>
+                                </div>
+                                <div class="space-y-2 pt-2 border-t border-slate-50">
+                                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Stochastics</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <label class="ind-pill"><input type="checkbox" value="STOCH5" checked> <span>STOCH 5</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="STOCH9" checked> <span>STOCH 9</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="STOCH14" checked> <span>STOCH 14</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="STOCH21" checked> <span>STOCH 21</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="STOCH50" checked> <span>STOCH 50</span></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-1 w-full lg:w-20">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Max Price</label>
+                <select id="priceFilter" class="w-full bg-slate-50 border-transparent focus:bg-white border border-slate-100 rounded-lg h-8 px-1.5 text-[10px] font-black text-slate-800 outline-none transition-all cursor-pointer">
+                    <option value="all">Any Price</option>
+                    <option value="0-50">< ₹50</option>
+                    <option value="50-100">₹50-100</option>
+                    <option value="100-500">₹100-500</option>
+                    <option value="1000+">> ₹1000</option>
+                </select>
+            </div>
+            
+            <div class="space-y-1 w-full lg:w-20">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1 whitespace-nowrap">Expected Rise %</label>
+                <input type="number" id="dashboardTarget" class="w-full bg-slate-50 border-transparent focus:bg-white border border-slate-100 rounded-lg h-8 px-2 text-[10px] font-black text-slate-800 outline-none transition-all" value="5" min="1" max="100">
+            </div>
+
+            <div class="space-y-1 w-full lg:w-16">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Days</label>
+                <input type="number" id="dashboardDays" class="w-full bg-slate-50 border-transparent focus:bg-white border border-slate-100 rounded-lg h-8 px-2 text-[10px] font-black text-slate-800 outline-none transition-all" value="20" min="1" max="365">
+            </div>
+
+            <div class="flex gap-1.5 lg:ml-2">
+                <button id="dashboardAnalyzeBtn" class="h-8 px-4 bg-slate-900 text-white rounded-lg text-[9px] font-black hover:bg-primary shadow-md transition-all flex items-center gap-1 uppercase tracking-widest whitespace-nowrap active:scale-95">
+                    Start Analyze
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="resultsSection" class="hidden animate-in fade-in slide-in-from-bottom-2 duration-500">
+        <div class="bg-white border border-slate-200 rounded-[1.5rem] shadow-soft -mt-[12px] overflow-hidden">
+            <!-- Results Header / Inner Search -->
+            <div class="px-4 py-2.5 border-b border-slate-50 flex flex-col md:flex-row md:items-center justify-between gap-2">
+                <div class="relative w-full md:w-64">
+                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
+                    <input type="text" id="resultsSearch"
+                        class="w-full bg-slate-50 border-transparent focus:bg-white focus:border-primary/20 focus:ring-2 focus:ring-primary/5 rounded-lg py-1.5 pl-9 pr-3 text-[11px] font-bold transition-all outline-none"
+                        placeholder="Search asset..." autocomplete="off">
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1.5" id="ungroupedFilter">
+                        <span class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Min:</span>
+                        <select id="minSignals" class="bg-slate-50 border border-slate-100 rounded-md px-2 py-1 text-[10px] font-black text-slate-700 outline-none">
+                            <option value="1">All</option>
+                            <option value="2">2+</option>
+                            <option value="3">3+</option>
+                            <option value="5">5+</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 hidden" id="groupedFilter">
+                        <span class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Min:</span>
+                        <select id="minIndicators" class="bg-slate-50 border border-slate-100 rounded-md px-2 py-1 text-[10px] font-black text-slate-700 outline-none">
+                            <option value="1">All</option>
+                            <option value="2">2+</option>
+                            <option value="3">3+</option>
+                            <option value="5">5+</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-1 pl-2 border-l border-slate-100">
+                        <input type="checkbox" id="groupByCompany" class="w-3 h-3 rounded border-slate-300 text-primary focus:ring-primary/20 transition-all cursor-pointer">
+                        <label for="groupByCompany" class="text-[9px] font-black text-slate-500 hover:text-slate-900 cursor-pointer transition-colors uppercase tracking-widest">Group</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table Container -->
+            <div id="resultsContainer" class="results-table-container results-table-main overflow-hidden rounded-[1.5rem] border border-slate-100 shadow-sm min-h-[300px]">
+                <table class="w-full data-table"></table>
+                <div class="flex flex-col items-center justify-center py-20 space-y-3">
+                    <div class="w-8 h-8 border-3 border-slate-100 border-t-primary rounded-full animate-spin"></div>
+                    <p class="text-slate-400 font-black text-[10px] uppercase tracking-widest">Compiling historical intelligence...</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Loading State (Full Screen Overlay Style) -->
+    <div id="loadingState" class="hidden fixed inset-0 bg-white/60 backdrop-blur-md z-[100] flex flex-col items-center justify-center space-y-8 animate-in fade-in duration-300">
+        <div class="relative">
+            <div class="w-24 h-24 border-8 border-slate-100 border-t-primary rounded-full animate-spin"></div>
+            <div class="absolute inset-0 flex items-center justify-center text-2xl">⚡</div>
+        </div>
+        <div class="text-center">
+            <h2 class="text-2xl font-black text-slate-900 mb-2">Analyzing Market Data</h2>
+            <p class="text-slate-500 font-medium">Scanning thousands of signals for optimal entries...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Global analysis storage
+    let allBuySignals = [];
+
+
+</script>
+
+<script src="/static/progressive-fast.js?v=10.2"></script>
+{% endblock %}

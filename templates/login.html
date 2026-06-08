@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Login - SMT</title>
+    <link href="/static/dist/tailwind.css" rel="stylesheet">
+    <link rel="icon" type="image/png" href="/static/img/varee.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        html,body{width:100%;min-height:100vh;font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;}
+
+        .auth-bg{
+            min-height:100vh;display:flex;align-items:center;justify-content:center;
+            padding:24px;
+            background: #f8fafc;
+            position:relative;overflow:hidden;
+        }
+        .auth-bg::before{
+            content:'';position:absolute;inset:0;
+            background:radial-gradient(ellipse at 30% 20%,rgba(0,208,156,0.08) 0%,transparent 55%),
+                        radial-gradient(ellipse at 80% 80%,rgba(80,118,238,0.07) 0%,transparent 50%);
+            pointer-events:none;
+        }
+
+        .auth-card{
+            background:#fff;border-radius:24px;
+            box-shadow:0 4px 40px rgba(0,0,0,0.08),0 1px 4px rgba(0,0,0,0.04);
+            padding:40px 44px;width:100%;max-width:420px;
+            position:relative;z-index:1;
+            animation:slideUp 0.4s ease-out;
+        }
+        @keyframes slideUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+        /* Brand block */
+        .brand{display:flex;flex-direction:column;align-items:center;margin-bottom:28px;}
+        .brand-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;margin-right: 38px;}
+        .brand-row img{height:36px;width:auto;object-fit:contain;}
+        .brand-name{font-size:22px;font-weight:900;letter-spacing:-0.03em;color:#0f172a;}
+        .brand-name span{color:#00D09C;}
+        .brand-tag{font-size:10px;font-weight:700;color:#94a3b8;letter-spacing:0.18em;text-transform:uppercase;}
+
+        .divider-brand{height:1px;background:#f1f5f9;width:100%;margin:20px 0;}
+
+        .form-header{margin-bottom:24px;}
+        .form-header h1{font-size:22px;font-weight:900;color:#0f172a;letter-spacing:-0.02em;margin-bottom:4px;}
+        .form-header p{font-size:12px;color:#94a3b8;font-weight:500;}
+
+        .form-group{margin-bottom:16px;}
+        .form-group label{display:block;margin-bottom:5px;color:#374151;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.1em;}
+        .form-group input{
+            width:100%;padding:11px 14px;
+            border:1.5px solid #e2e8f0;border-radius:10px;
+            font-size:14px;font-weight:500;color:#0f172a;
+            background:#f8fafc;transition:all 0.2s;outline:none;
+            font-family:'Inter',sans-serif;
+        }
+        .form-group input:focus{border-color:#00D09C;background:#fff;box-shadow:0 0 0 3px rgba(0,208,156,0.1);}
+        .form-group input::placeholder{color:#cbd5e1;}
+
+        .auth-btn{
+            width:100%;padding:12px;
+            background:#0f172a;color:#fff;
+            border:none;border-radius:10px;
+            font-size:12px;font-weight:900;letter-spacing:0.1em;text-transform:uppercase;
+            cursor:pointer;transition:all 0.2s;
+            font-family:'Inter',sans-serif;margin-bottom:16px;
+        }
+        .auth-btn:hover{background:#00D09C;box-shadow:0 6px 20px rgba(0,208,156,0.3);}
+        .auth-btn:active{transform:scale(0.99);}
+        .auth-btn:disabled{opacity:0.5;cursor:not-allowed;}
+
+        .auth-links{text-align:center;}
+        .auth-links p{font-size:12px;color:#94a3b8;margin-bottom:5px;}
+        .auth-links a{color:#00D09C;font-weight:700;text-decoration:none;}
+        .auth-links a:hover{text-decoration:underline;}
+
+        .alert{padding:10px 14px;border-radius:8px;margin-bottom:16px;font-size:12px;font-weight:600;animation:fadeIn 0.3s ease-out;}
+        @keyframes fadeIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+        .alert-error{background:#fef2f2;color:#dc2626;border:1px solid #fecaca;}
+        .alert-success{background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;}
+    </style>
+</head>
+<body>
+<div class="auth-bg">
+    <div class="auth-card">
+
+        <!-- Brand -->
+        <div class="brand">
+            <div class="brand-row">
+                <img src="/static/img/varee.png" alt="Varee">
+                <span class="brand-name">VAREE<span>TRADE</span></span>
+            </div>
+            <span class="brand-tag">NSE Intelligence Platform</span>
+        </div>
+
+        <div class="divider-brand"></div>
+
+        <!-- Form Header -->
+        <div class="form-header">
+            <h1>Welcome back 👋</h1>
+            <p>Sign in to your SMT account</p>
+        </div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter your password" required>
+            </div>
+            <button type="submit" class="auth-btn" id="loginBtn">Sign In</button>
+        </form>
+
+        <div class="auth-links">
+            <p>Don't have an account? <a href="/register">Create one free</a></p>
+            <p><a href="/reset-password">Forgot your password?</a></p>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = true; btn.textContent = 'Signing in...';
+    try {
+        const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(Array.isArray(data.detail) ? data.detail.map(e => e.msg).join(', ') : (data.detail || 'Login failed'));
+        localStorage.setItem('access_token', data.access_token);
+        localStorage.setItem('user_data', JSON.stringify(data.user));
+        document.cookie = `access_token=${data.access_token}; path=/; max-age=${60*60*24*365}; SameSite=Lax`;
+        showAlert('Login successful! Redirecting...', 'success');
+        setTimeout(() => { window.location.href = '/'; }, 1000);
+    } catch (err) {
+        showAlert(err.message, 'error');
+    } finally {
+        btn.disabled = false; btn.textContent = 'Sign In';
+    }
+});
+
+function showAlert(msg, type) {
+    document.querySelectorAll('.alert').forEach(a => a.remove());
+    const el = document.createElement('div');
+    el.className = `alert alert-${type}`;
+    el.textContent = msg;
+    const card = document.querySelector('.auth-card');
+    card.insertBefore(el, card.firstChild);
+    if (type !== 'success') setTimeout(() => el.remove(), 5000);
+}
+
+const token = localStorage.getItem('access_token');
+if (token) {
+    fetch('/api/auth/me', { headers: { 'Authorization': `Bearer ${token}` } })
+        .then(r => { if (r.ok) window.location.href = '/'; })
+        .catch(() => { localStorage.removeItem('access_token'); });
+}
+</script>
+</body>
+</html>

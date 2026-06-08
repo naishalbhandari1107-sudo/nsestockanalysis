@@ -1,0 +1,19 @@
+{
+  "name": "nse-stock-analysis-main",
+  "version": "1.0.0",
+  "description": "A fully automated stock analysis system for NSE (National Stock Exchange) that downloads daily price data, calculates technical indicators, performs backtesting, and provides real-time BUY/SELL signals through an interactive web dashboard.",
+  "main": "test_frontend_logic.js",
+  "scripts": {
+    "build": "npx tailwindcss -i ./static/src/input.css -o ./static/dist/tailwind.css",
+    "watch": "npx tailwindcss -i ./static/src/input.css -o ./static/dist/tailwind.css --watch",
+    "test": "node tests/test_frontend_logic.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "jsdom": "^28.1.0",
+    "tailwindcss": "^3.4.19"
+  }
+}

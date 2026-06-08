@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+
+{% block title %}Historical Signals - NSE Analytics{% endblock %}
+
+{% block extra_head %}
+<style>
+    /* Professional Table Header Style */
+    .results-table-container .results-table>thead,
+    .results-table-container .results-table>thead>tr {
+        background: #0f172a !important;
+        color: #ffffff !important;
+    }
+
+    .results-table-container .results-table>thead>tr>th {
+        color: #ffffff !important;
+        background: transparent !important;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+        padding: 0.5rem 0.5rem !important;
+        font-size: 11px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        border-bottom: 2px solid rgba(255,255,255,0.1);
+    }
+    
+    .results-table td {
+        @apply py-2 px-3 border-b border-slate-50 text-sm font-medium text-slate-600 transition-colors;
+    }
+
+    .results-table tr:hover td {
+        @apply bg-slate-50/50 text-slate-900;
+    }
+
+    /* Premium P/L Badge */
+    #rb-pl-badge {
+        position: relative;
+        overflow: hidden;
+        border: none !important;
+        font-weight: 900;
+        letter-spacing: 0.05em;
+        border-radius: 6px;
+        padding: 3px 10px;
+        font-size: 10px;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    #rb-pl-badge:hover {
+        transform: translateY(-1px);
+    }
+    .rbadge-pl-pos {
+        background: linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%) !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35), 0 0 0 1px rgba(16,185,129,0.2);
+    }
+    .rbadge-pl-pos::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        left: -60%;
+        width: 40%;
+        height: 200%;
+        background: rgba(255,255,255,0.25);
+        transform: skewX(-15deg);
+        animation: pl-shimmer 2.5s infinite;
+    }
+    .rbadge-pl-neg {
+        background: linear-gradient(135deg, #dc2626 0%, #ef4444 50%, #f87171 100%) !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35), 0 0 0 1px rgba(239,68,68,0.2);
+    }
+    @keyframes pl-shimmer {
+        0%   { left: -60%; }
+        60%  { left: 130%; }
+        100% { left: 130%; }
+    }
+
+    /* ── Premium Scanner Loading ──────────────────────────────────── */
+    #scannerLoading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 60vh;
+        padding: 4rem 1rem;
+    }
+    .sl-card {
+        position: relative;
+        background: rgba(255,255,255,0.85);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border: 1px solid rgba(0,208,156,0.15);
+        border-radius: 28px;
+        box-shadow: 0 20px 60px rgba(0,208,156,0.08), 0 4px 24px rgba(0,0,0,0.06);
+        padding: 3rem 3.5rem;
+        text-align: center;
+        overflow: hidden;
+        min-width: 340px;
+        max-width: 480px;
+    }
+    /* Ambient glow orbs */
+    .sl-orb {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(60px);
+        pointer-events: none;
+        opacity: 0.4;
+        animation: sl-float 6s ease-in-out infinite alternate;
+    }
+    .sl-orb-1 {
+        width: 200px; height: 200px;
+        background: radial-gradient(circle, #00D09C 0%, transparent 70%);
+        top: -60px; left: -60px;
+        animation-delay: 0s;
+    }
+    .sl-orb-2 {
+        width: 160px; height: 160px;
+        background: radial-gradient(circle, #5076EE 0%, transparent 70%);
+        bottom: -50px; right: -50px;
+        animation-delay: -3s;
+    }
+    @keyframes sl-float {
+        0%   { transform: translate(0,0) scale(1); }
+        100% { transform: translate(12px, 12px) scale(1.1); }
+    }
+    /* Dual spinner rings */
+    .sl-ring-wrap {
+        position: relative;
+        width: 80px; height: 80px;
+        margin: 0 auto 1.5rem;
+    }
+    .sl-ring, .sl-ring-inner {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 3px solid transparent;
+    }
+    .sl-ring {
+        border-top-color: #00D09C;
+        border-right-color: rgba(0,208,156,0.3);
+        animation: sl-spin 1s linear infinite;
+    }
+    .sl-ring-inner {
+        inset: 10px;
+        border-top-color: #5076EE;
+        border-left-color: rgba(80,118,238,0.3);
+        animation: sl-spin 0.7s linear infinite reverse;
+    }
+    .sl-ring-icon {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        animation: sl-pulse 2s ease-in-out infinite;
+    }
+    @keyframes sl-spin  { to { transform: rotate(360deg); } }
+    @keyframes sl-pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.7;transform:scale(0.92)} }
+    /* Text */
+    .sl-title {
+        font-size: 1.1rem;
+        font-weight: 900;
+        background: linear-gradient(135deg, #0f172a 0%, #00D09C 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.3rem;
+        letter-spacing: -0.02em;
+    }
+    .sl-sub {
+        font-size: 0.72rem;
+        color: #94a3b8;
+        font-weight: 600;
+        margin-bottom: 1.2rem;
+    }
+    .sl-progress {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #00D09C;
+        letter-spacing: 0.03em;
+        margin-bottom: 0.25rem;
+        min-height: 1.2em;
+    }
+    .sl-timer {
+        font-size: 0.68rem;
+        color: #94a3b8;
+        font-weight: 500;
+        min-height: 1em;
+        margin-bottom: 1.5rem;
+    }
+    /* Animated bounce dots */
+    .sl-dots {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+    }
+    .sl-dots span {
+        display: block;
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: #00D09C;
+        animation: sl-bounce 1.2s ease-in-out infinite;
+    }
+    .sl-dots span:nth-child(2) { animation-delay: 0.2s; background: #5076EE; }
+    .sl-dots span:nth-child(3) { animation-delay: 0.4s; background: #00D09C; opacity: 0.5; }
+    @keyframes sl-bounce {
+        0%,80%,100% { transform: translateY(0); }
+        40%          { transform: translateY(-8px); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-1 mt-[-32px]">
+    
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-soft p-3 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div class="flex-shrink-0">
+            <h1 class="text-lg font-black text-slate-900 tracking-tight mb-0.5">Advanced Scanner</h1>
+            <p class="text-[10px] text-slate-500 font-medium">Historical analysis for active signals.</p>
+        </div>
+
+        <div class="flex flex-col lg:flex-row items-end gap-2 w-full xl:w-auto justify-end">
+            <div class="space-y-1 w-full lg:w-20">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Expected Rise %</label>
+                <input type="number" id="scannerTarget" class="w-full bg-slate-50 border-transparent focus:bg-white border border-slate-100 rounded-lg h-8 px-2 text-xs font-black text-slate-800 outline-none transition-all" value="5" min="1" max="100">
+            </div>
+            <div class="space-y-1 w-full lg:w-20">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Hold Days</label>
+                <input type="number" id="holdingDays" class="w-full bg-slate-50 border-transparent focus:bg-white border border-slate-100 rounded-lg h-8 px-2 text-xs font-black text-slate-800 outline-none transition-all" value="20" min="1" max="365">
+            </div>
+            <div class="space-y-1 w-full lg:w-[130px]">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">From Date</label>
+                <input type="date" id="scannerFromDate" class="w-full bg-slate-50 border-transparent focus:bg-white border border-slate-100 rounded-lg h-8 px-2 text-xs font-black text-slate-800 outline-none transition-all">
+            </div>
+            <div class="space-y-1 w-full lg:w-[130px]">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">To Date</label>
+                <input type="date" id="scannerToDate" class="w-full bg-slate-50 border-transparent focus:bg-white border border-slate-100 rounded-lg h-8 px-2 text-xs font-black text-slate-800 outline-none transition-all">
+            </div>
+            <div class="space-y-1 flex-1 min-w-[150px]">
+                <label class="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1 text-primary">Indicator Strategy</label>
+                <div class="indicator-group">
+                    <div class="indicator-multiselect h-8" id="indicatorMultiSelect">
+                        <div class="indicator-trigger bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary border rounded-lg h-full px-2 flex items-center justify-between cursor-pointer transition-all" id="indicatorTrigger">
+                            <span id="indicatorTriggerText" class="text-[10px] font-black uppercase tracking-wider">All Selected</span>
+                            <span class="text-[8px]">▼</span>
+                        </div>
+                        <div class="indicator-dropdown" id="indicatorDropdown" style="display:none;">
+                            <div class="flex gap-2 mb-3">
+                                <button onclick="selectAllIndicators()" class="flex-1 py-1.5 bg-emerald-50 text-emerald-600 font-black text-[9px] rounded-lg" id="btnSelectAll">ALL</button>
+                                <button onclick="clearAllIndicators()" class="flex-1 py-1.5 bg-rose-50 text-rose-600 font-black text-[9px] rounded-lg" id="btnClearAll">CLEAR</button>
+                            </div>
+                            <div class="ind-pills-container max-h-60 overflow-y-auto space-y-3 pr-2" id="indicatorsList">
+                                <div class="space-y-2">
+                                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Moving Averages</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <label class="ind-pill"><input type="checkbox" value="SMA5" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">SMA 5</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="SMA10" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">SMA 10</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="SMA20" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">SMA 20</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="SMA50" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">SMA 50</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="SMA100" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">SMA 100</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="SMA200" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">SMA 200</span></label>
+                                    </div>
+                                </div>
+                                <div class="space-y-2 pt-2 border-t border-slate-50">
+                                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Oscillators</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <label class="ind-pill"><input type="checkbox" value="RSI7" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">RSI 7</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="RSI14" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">RSI 14</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="RSI21" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">RSI 21</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="RSI50" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">RSI 50</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="RSI80" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">RSI 80</span></label>
+                                    </div>
+                                </div>
+                                <div class="space-y-2 pt-2 border-t border-slate-50">
+                                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Volatility</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <label class="ind-pill"><input type="checkbox" value="BB10_Lower" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">BB 10 L</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="BB20_Lower" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">BB 20 L</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="BB50_Lower" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">BB 50 L</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="BB100_Lower" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">BB 100 L</span></label>
+                                    </div>
+                                </div>
+                                <div class="space-y-2 pt-2 border-t border-slate-50">
+                                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">MACD</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <label class="ind-pill"><input type="checkbox" value="Short" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">Short</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="Long" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">Long</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="Standard" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">Standard</span></label>
+                                    </div>
+                                </div>
+                                <div class="space-y-2 pt-2 border-t border-slate-50">
+                                    <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Stochastics</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <label class="ind-pill"><input type="checkbox" value="STOCH5" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">STOCH 5</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="STOCH9" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">STOCH 9</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="STOCH14" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">STOCH 14</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="STOCH21" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">STOCH 21</span></label>
+                                        <label class="ind-pill"><input type="checkbox" value="STOCH50" checked> <span class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-md text-[10px] font-bold text-slate-600 cursor-pointer hover:border-primary transition-colors">STOCH 50</span></label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div> <!-- CLOSE the Indicator Strategy div -->
+            
+            <div class="w-full lg:w-max shrink-0">
+                <button id="scanBtn" class="w-full px-6 h-8 bg-slate-900 text-white rounded-lg text-[10px] font-black hover:bg-primary transition-all shadow-lg active:scale-95 uppercase tracking-widest whitespace-nowrap">Start Analyze</button>
+            </div>
+        </div>
+    </div>
+
+
+    <div id="scannerLoading" style="display: none; position: fixed; inset: 0; z-index: 100; background: rgba(248,250,252,0.85); backdrop-filter: blur(4px); align-items: center; justify-content: center;">
+        <div class="sl-card">
+            <!-- Ambient glow orbs -->
+            <div class="sl-orb sl-orb-1"></div>
+            <div class="sl-orb sl-orb-2"></div>
+
+            <!-- Spinner ring -->
+            <div class="sl-ring-wrap">
+                <div class="sl-ring"></div>
+                <div class="sl-ring-inner"></div>
+                <span class="sl-ring-icon">📊</span>
+            </div>
+
+            <p class="sl-title">Scanning Stocks</p>
+            <p class="sl-sub">This may take a moment on first run</p>
+            <p class="sl-progress" id="scanProgress">Analyzing assets...</p>
+            <p class="sl-timer" id="scanProgressTimer"></p>
+
+            <!-- Animated dots -->
+            <div class="sl-dots">
+                <span></span><span></span><span></span>
+            </div>
+        </div>
+    </div>
+
+    <div id="scannerResults" class="scanner-results" style="display: none;">
+        <!-- Results Section Top Bar -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-3 py-2 border-b border-slate-50 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                <div id="resultsBadges" class="flex flex-row items-center gap-1.5 overflow-x-auto no-scrollbar w-full xl:w-auto" style="display:none;">
+                    <span class="bg-slate-100 text-slate-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-slate-200 whitespace-nowrap">Total: <strong id="rb-total">0</strong></span>
+                    <span class="bg-emerald-50 text-emerald-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-emerald-100 whitespace-nowrap">Rise: <strong id="rb-profit">0</strong></span>
+                    <span class="bg-amber-50 text-amber-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-amber-100 whitespace-nowrap">FALL: <strong id="rb-sold">0</strong></span>
+                    <span class="bg-blue-50 text-blue-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-blue-100 whitespace-nowrap">In Process: <strong id="rb-open">0</strong></span>
+                    <span class="bg-rose-50 text-rose-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-rose-100 whitespace-nowrap">NA: <strong id="rb-nt">0</strong></span>
+                    <span class="bg-primary/10 text-primary px-2 py-1 rounded-md text-[9px] font-black uppercase border border-primary/20 whitespace-nowrap" id="rb-pl-badge" style="display:none;">SUM Average: <strong id="rb-pl">+0.00%</strong></span>
+                    
+                    <div class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded-md text-[9px] font-black uppercase border border-indigo-100 flex items-center gap-1 shrink-0">
+                        <label for="minSuccessFilter" class="opacity-60">Min %</label>
+                        <input type="number" id="minSuccessFilter" min="0" max="100" step="1" placeholder="50" class="w-8 bg-transparent border-none text-[9px] font-black text-indigo-700 focus:ring-0 p-0 outline-none">
+                    </div>
+                </div>
+                
+                <div class="flex flex-row items-center gap-2 w-full xl:w-auto shrink-0 overflow-x-auto no-scrollbar">
+                    <div class="relative shrink-0 w-32 xl:w-40">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔍</span>
+                        <input type="text" id="scannerSearch" class="w-full bg-slate-50 border-transparent focus:bg-white focus:border-primary/20 focus:ring-2 focus:ring-primary/5 rounded-lg py-1.5 pl-8 pr-3 text-[10px] font-bold transition-all outline-none" placeholder="Search...">
+                        <button id="clearScannerSearch" class="absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 bg-slate-200 hover:bg-slate-300 text-slate-600 rounded-full text-[8px] hidden flex items-center justify-center transition-all">✕</button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <select id="sortSuccess" class="bg-slate-50 border border-slate-100 rounded-lg px-2 py-1.5 text-[9px] font-black uppercase tracking-wider text-slate-600 outline-none focus:bg-white focus:border-primary/30 transition-all" onchange="handleDropdownSort('success', this.value)">
+                            <option value="">Sort Success %</option>
+                            <option value="desc">High to Low</option>
+                            <option value="asc">Low to High</option>
+                        </select>
+                        <select id="sortHits" class="bg-slate-50 border border-slate-100 rounded-lg px-2 py-1.5 text-[9px] font-black uppercase tracking-wider text-slate-600 outline-none focus:bg-white focus:border-primary/30 transition-all" onchange="handleDropdownSort('profit', this.value)">
+                            <option value="">Sort Hits</option>
+                            <option value="desc">High to Low</option>
+                            <option value="asc">Low to High</option>
+                        </select>
+                    </div>
+
+                    <label class="flex items-center gap-1.5 cursor-pointer group shrink-0">
+                        <input type="checkbox" id="groupByCompany" class="w-3.5 h-3.5 rounded border-slate-300 text-primary focus:ring-primary/10">
+                        <span class="text-[10px] font-bold text-slate-500 group-hover:text-slate-900 transition-colors uppercase tracking-wider">Group</span>
+                    </label>
+                </div>
+            </div>
+
+        <div class="results-table-container results-table-main overflow-hidden rounded-[1.5rem] border border-slate-100 shadow-sm">
+            <!-- Pagination Info and Controls -->
+            <div class="px-4 py-2 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between">
+                <div id="paginationInfo" class="text-[10px] font-bold text-slate-500 uppercase tracking-widest"></div>
+                <div id="paginationButtons" class="flex items-center gap-2"></div>
+            </div>
+
+            <table class="w-full data-table">
+                <thead>
+                    <tr class="bg-slate-900 text-[10px] font-black text-white uppercase tracking-widest">
+                        <th class="no-sort py-2 px-4 text-left border-b border-slate-800">NO.</th>
+                        <th class="no-sort py-2 px-3 text-left border-b border-slate-800">ASSET</th>
+                        <th class="no-sort py-2 px-3 text-left border-b border-slate-800">INDICATORS</th>
+                        <th class="no-sort py-2 px-3 text-center border-b border-slate-800">TOTAL</th>
+                        <th class="no-sort py-2 px-3 text-center border-b border-slate-800">RISE</th>
+                        <th class="no-sort py-2 px-3 text-center border-b border-slate-800">FALL</th>
+                        <th class="no-sort py-2 px-3 text-center border-b border-slate-800">IN PROCESS</th>
+                        <th class="no-sort py-2 px-3 text-center border-b border-slate-800">NA</th>
+                        <th class="no-sort py-2 px-3 text-center border-b border-slate-800">RATIO %</th>
+                        <th class="no-sort py-2 px-3 text-center border-b border-slate-800">TOTAL AVERAGE</th>
+                        <th class="no-sort py-2 px-4 text-right border-b border-slate-800">ACTION</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsTableBody">
+                </tbody>
+            </table>
+
+            <!-- Bottom Pagination -->
+            <div class="px-4 py-2 bg-slate-50/30 border-t border-slate-50 flex justify-center">
+                <div id="paginationBottomButtons" class="flex items-center gap-2"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/static/scanner-fast.js?v=12.2"></script>
+{% endblock %}

@@ -1,0 +1,7 @@
+.env
+bhavdata
+logs
+exports
+node_modules
+__pycache__
+strategies.md

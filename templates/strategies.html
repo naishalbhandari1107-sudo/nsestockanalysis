@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+
+{% block title %}Strategy Lab - NSE Analytics{% endblock %}
+
+{% block extra_head %}
+<style>
+    .strategy-tab {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        font-size: 9px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        border: 1px solid #e2e8f0;
+        background-color: #ffffff;
+        color: #94a3b8;
+        transition: all 0.2s;
+        cursor: pointer;
+    }
+
+    .strategy-tab:hover {
+        border-color: #cbd5e1;
+        color: #64748b;
+        transform: translateY(-1px);
+    }
+
+    .strategy-tab-active {
+        background-color: #ecfdf5;
+        color: #059669;
+        border-color: #a7f3d0;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.1);
+    }
+
+    .strategy-tab-active:hover {
+        border-color: #34d399;
+        color: #047857;
+    }
+
+    .results-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .results-table thead th {
+        background-color: #0f172a;
+        color: #ffffff;
+        font-size: 9px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 0.5rem 0.75rem;
+        text-align: left;
+    }
+
+    .results-table tbody td {
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid #f8fafc;
+        font-size: 0.825rem;
+        font-weight: 500;
+        color: #475569;
+    }
+
+    .results-table tr:hover td {
+        background-color: rgba(248, 250, 252, 0.5);
+    }
+
+    .form-label {
+        display: block;
+        font-size: 9px;
+        font-weight: 900;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-bottom: 0.375rem;
+        margin-left: 0.25rem;
+    }
+
+    .form-input {
+        width: 100%;
+        background-color: #f8fafc;
+        border: 1px solid #f1f5f9;
+        border-radius: 0.75rem;
+        height: 2.1rem;
+        padding: 0 0.85rem;
+        font-size: 0.75rem;
+        font-weight: 900;
+        color: #1e293b;
+        outline: none;
+        transition: all 0.2s;
+    }
+
+    .form-input:focus {
+        background-color: #ffffff;
+        border-color: #a7f3d0;
+        box-shadow: 0 0 0 4px #ecfdf5;
+    }
+
+    .form-select {
+        width: 100%;
+        background-color: #f8fafc;
+        border: 1px solid #f1f5f9;
+        border-radius: 0.75rem;
+        height: 2.1rem;
+        padding: 0 0.75rem;
+        font-size: 0.75rem;
+        font-weight: 900;
+        color: #1e293b;
+        outline: none;
+        transition: all 0.2s;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2364748b' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right 0.55rem center;
+        background-size: 1.2em 1.2em;
+    }
+
+    .form-select:focus {
+        background-color: #ffffff;
+        border-color: #a7f3d0;
+        box-shadow: 0 0 0 4px #ecfdf5;
+    }
+
+    .strategy-form-grid {
+        grid-template-columns: repeat(1, minmax(0, 1fr));
+        gap: 0.9rem 1rem;
+    }
+
+    @media (min-width: 768px) {
+        .strategy-form-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .strategy-form-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    .strategy-form-grid > div {
+        min-height: auto;
+    }
+
+    .strategy-form-grid .form-label {
+        font-size: 0.72rem;
+        margin-bottom: 0.35rem;
+        letter-spacing: 0.08em;
+    }
+
+    .strategy-form-grid .form-input,
+    .strategy-form-grid .form-select,
+    .strategy-form-grid button.form-select {
+        height: 2rem;
+        padding: 0 0.75rem;
+        font-size: 0.75rem;
+    }
+
+    .strategy-form-grid .form-input {
+        border-radius: 0.75rem;
+    }
+
+    .strategy-form-grid .form-select {
+        background-position: right 0.8rem center;
+    }
+
+    .strategy-form-grid .execute-row {
+        grid-column: span 1;
+    }
+
+    @media (min-width: 1024px) {
+        .strategy-form-grid .execute-row {
+            grid-column: span 4;
+        }
+    }
+
+    .strategy-form-grid .indicator-summary {
+        min-height: 0;
+    }
+
+    .strategy-form-grid .checkbox-group {
+        gap: 0.85rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-4 mt-[-32px]">
+    <!-- Header & Presets -->
+    <div class="bg-white border border-slate-200 rounded-3xl shadow-soft p-4">
+        <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-black text-slate-900 tracking-tight mb-1">Strategy Lab</h1>
+                <p class="text-xs text-slate-500 font-medium">Design reusable presets, run backtests, and invest sizing
+                    on strongest names.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4">
+                <div class="flex flex-col items-start xl:items-end">
+                    <span
+                        class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1.5 ml-1 xl:ml-0 xl:mr-1">Saved
+                        Strategies</span>
+                    <select id="loadPreset" class="form-select w-48 !h-9 !text-[10px]">
+                        <option value="">— Pick to load —</option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-2 pt-2 xl:pt-0">
+                    <button id="saveStrategyBtn"
+                        class="px-6 h-9 bg-slate-900 text-white rounded-xl text-[10px] font-black hover:bg-emerald-600 transition-all shadow-lg active:scale-95 uppercase tracking-widest">Save
+                        Preset</button>
+                    <button id="newVariantBtn"
+                        class="px-4 h-9 bg-white border border-slate-200 text-slate-600 rounded-xl text-[10px] font-black hover:bg-slate-50 transition-all active:scale-95 uppercase tracking-widest">+
+                        Variant</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Strategy Tabs -->
+        <div id="strategyTabs" class="flex flex-wrap gap-2 mb-6 pb-4 border-b border-slate-50">
+            <!-- Dynamic tabs -->
+        </div>
+
+        <!-- Strategy Form -->
+        <div class="strategy-form-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4">
+            <!-- Row 1: Name -->
+            <div class="md:col-span-2 lg:col-span-3">
+                <label class="form-label">Preset Name</label>
+                <input type="text" id="strategyName" class="form-input" placeholder="e.g. My Strong Trend Strategy">
+            </div>
+            <div class="lg:col-span-1">
+                <label class="form-label">Min Success % <span class="text-rose-500">*</span></label>
+                <input type="number" id="strategyMinSuccess" class="form-input" value="80">
+            </div>
+
+            <!-- Row 2: Target & Days & Indicators -->
+            <div>
+                <label class="form-label">Expected Rise % <span class="text-rose-500">*</span></label>
+                <input type="number" id="strategyTarget" class="form-input" value="5" step="0.5">
+            </div>
+            <div>
+                <label class="form-label">Hold Days <span class="text-rose-500">*</span></label>
+                <input type="number" id="strategyDays" class="form-input" value="20">
+            </div>
+            <div class="md:col-span-2">
+                <label class="form-label text-emerald-600">Indicator Strategy</label>
+                <div class="relative">
+                    <button id="indicatorToggle" class="form-select text-left flex items-center justify-between">
+                        <span id="selectedIndicatorsText" class="truncate mr-4">ALL SELECTED</span>
+                    </button>
+                    <div id="indicatorMenu"
+                        class="hidden absolute top-full left-0 right-0 z-50 mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl p-4 max-h-64 overflow-y-auto">
+                        <div class="flex gap-2 mb-3">
+                            <button onclick="selectAllIndicators()"
+                                class="flex-1 py-1 bg-emerald-50 text-emerald-600 font-black text-[9px] rounded-lg">ALL</button>
+                            <button onclick="clearAllIndicators()"
+                                class="flex-1 py-1 bg-rose-50 text-rose-600 font-black text-[9px] rounded-lg">CLEAR</button>
+                        </div>
+                        <div class="space-y-4" id="indicatorOptions">
+                            <div class="space-y-2">
+                                <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Moving
+                                    Averages</p>
+                                <div class="flex flex-wrap gap-1.5">
+                                    {% for ind in indicators if ind.startswith('SMA') %}
+                                    <label
+                                        class="flex items-center gap-1.5 px-2 py-1 bg-slate-50 border border-slate-100 rounded-md cursor-pointer hover:border-emerald-200 transition-all">
+                                        <input type="checkbox" value="{{ ind }}" checked
+                                            class="ind-checkbox rounded border-slate-300 text-emerald-500 focus:ring-emerald-500 w-3 h-3">
+                                        <span class="text-[10px] font-bold text-slate-600">{{ ind }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Oscillators
+                                </p>
+                                <div class="flex flex-wrap gap-1.5">
+                                    {% for ind in indicators if ind.startswith('RSI') or ind.startswith('STOCH') %}
+                                    <label
+                                        class="flex items-center gap-1.5 px-2 py-1 bg-slate-50 border border-slate-100 rounded-md cursor-pointer hover:border-emerald-200 transition-all">
+                                        <input type="checkbox" value="{{ ind }}" checked
+                                            class="ind-checkbox rounded border-slate-300 text-emerald-500 focus:ring-emerald-500 w-3 h-3">
+                                        <span class="text-[10px] font-bold text-slate-600">{{ ind }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Bollinger
+                                    Bands</p>
+                                <div class="flex flex-wrap gap-1.5">
+                                    {% for ind in indicators if ind.endswith('_Lower') %}
+                                    <label
+                                        class="flex items-center gap-1.5 px-2 py-1 bg-slate-50 border border-slate-100 rounded-md cursor-pointer hover:border-emerald-200 transition-all">
+                                        <input type="checkbox" value="{{ ind }}" checked
+                                            class="ind-checkbox rounded border-slate-300 text-emerald-500 focus:ring-emerald-500 w-3 h-3">
+                                        <span class="text-[10px] font-bold text-slate-600">{{ ind }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">MACD</p>
+                                <div class="flex flex-wrap gap-1.5">
+                                    {% for ind in indicators if ind in ['Short', 'Long', 'Standard'] %}
+                                    <label
+                                        class="flex items-center gap-1.5 px-2 py-1 bg-slate-50 border border-slate-100 rounded-md cursor-pointer hover:border-emerald-200 transition-all">
+                                        <input type="checkbox" value="{{ ind }}" checked
+                                            class="ind-checkbox rounded border-slate-300 text-emerald-500 focus:ring-emerald-500 w-3 h-3">
+                                        <span class="text-[10px] font-bold text-slate-600">MACD_{{ ind }}</span>
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 4: Sort Hits & Dates -->
+            <div>
+                <label class="form-label">Sort Hits</label>
+                <select id="strategySortHits" class="form-select">
+                    <option>High -> Low</option>
+                    <option>Low -> High</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">From Date <span class="text-rose-500">*</span></label>
+                <input type="date" id="strategyFromDate" class="form-input">
+            </div>
+            <div>
+                <label class="form-label">To Date <span class="text-rose-500">*</span></label>
+                <input type="date" id="strategyToDate" class="form-input">
+            </div>
+
+            <!-- Row 4b: Performance-style filters -->
+            <div>
+                <label class="form-label text-purple-600">Min Indicators</label>
+                <select id="strategyMinIndicators" class="form-select">
+                    <option value="0">All</option>
+                    <option value="2">2+</option>
+                    <option value="3">3+</option>
+                    <option value="5">5+</option>
+                </select>
+            </div>
+
+            <div class="flex flex-wrap items-end gap-3 pb-1">
+                <label class="flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" id="strategyBestIndicatorOnly"
+                        class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500/30">
+                    <span class="text-[10px] font-black text-emerald-700 uppercase tracking-wider">Best indicator</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" id="strategySellSignalOnly"
+                        class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500/30">
+                    <span class="text-[10px] font-black text-rose-700 uppercase tracking-wider">Filtered-Out Fall signal</span>
+                </label>
+            </div>
+
+            <!-- Row 5: Price, Budget & Execute -->
+            <div>
+                <label class="form-label">Price Min ₹</label>
+                <input type="number" id="strategyPriceMin" class="form-input">
+            </div>
+            <div>
+                <label class="form-label">Price Max ₹</label>
+                <input type="number" id="strategyPriceMax" class="form-input">
+            </div>
+            <div>
+                <label class="form-label">Min Volume</label>
+                <input type="number" id="strategyMinVolume" class="form-input" value="5000" min="0" step="1">
+            </div>
+            <div>
+                <label class="form-label">Total Investment ₹ <span class="text-rose-500">*</span></label>
+                <input type="number" id="strategyBudget" class="form-input" value="1000000" step="10000"
+                    placeholder="e.g. 1200000" required>
+            </div>
+            <div>
+                <label class="form-label">Daily Per Asset ₹ <span
+                        class="text-slate-400 font-normal">(optional)</span></label>
+                <input type="number" id="strategyDailyPerCompany" class="form-input" value="100000" step="10000"
+                    placeholder="e.g. 100000 (leave blank to auto-split)">
+            </div>
+            <div class="execute-row flex items-end">
+                <button id="executeBtn"
+                    class="w-full h-10 bg-emerald-500 text-white rounded-xl text-xs font-black hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-200 active:scale-95 uppercase tracking-widest flex items-center justify-center gap-2">
+                    <span id="executeIcon">⚡</span>
+                    <span id="executeText">Execute Strategy</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="resultsContainer" class="hidden animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div class="bg-white border border-slate-200 rounded-3xl shadow-soft overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-50 bg-slate-50/30 flex items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-black text-slate-900 uppercase tracking-widest">Execution Results</h2>
+                    <p class="text-[10px] text-slate-500 font-bold" id="resultsDate">Signal Date: —</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="downloadResultsBtn"
+                        class="hidden bg-slate-900 text-white px-3 py-1 rounded-full text-[10px] font-black uppercase border border-slate-900 hover:bg-emerald-500 hover:border-emerald-500 transition-all"
+                        type="button">
+                        Download CSV
+                    </button>
+                    <span
+                        class="bg-emerald-50 text-emerald-600 px-3 py-1 rounded-full text-[10px] font-black uppercase border border-emerald-100"
+                        id="totalHitsBadge">0 Results Found</span>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full results-table">
+                    <thead>
+                        <tr>
+                            <th class="w-10">No</th>
+                            <th>Date</th>
+                            <th>Asset</th>
+                            <th>Indicator</th>
+                            <th class="text-right">Entry Price</th>
+                            <th class="text-center">Shares</th>
+                            <th class="text-right">Invested</th>
+                            <th class="text-right">Exit Price</th>
+                            <th class="text-right">Return ₹</th>
+                            <th class="text-right">Average ₹</th>
+                            <th class="text-center">Exit Date</th>
+                            <th class="text-center">Days</th>
+                            <th class="text-right">Balance</th>
+                            <th class="text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody">
+                        <!-- Dynamic results -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="/static/strategies.js?v=1.5"></script>
+{% endblock %}

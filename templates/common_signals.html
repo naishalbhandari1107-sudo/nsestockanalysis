@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Common Signals - NSE Analytics{% endblock %}
+
+{% block extra_head %}
+<style>
+    .data-table th {
+        font-size: 9px;
+        font-weight: 900;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid #f1f5f9;
+        background: #f8fafc;
+    }
+    .data-table td {
+        padding: 0.25rem 0.75rem;
+        border-bottom: 1px solid #f8fafc;
+        font-size: 10px;
+        font-weight: 700;
+        color: #475569;
+        line-height: 1.2;
+    }
+
+    .ind-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.1rem 0.4rem;
+        border-radius: 0.3rem;
+        font-size: 8px;
+        font-weight: 800;
+        border-width: 1px;
+        gap: 0.15rem;
+        margin: 0.5px;
+    }
+    .buy-chip { background-color: #f0fdf4; color: #166534; border-color: #dcfce7; }
+    .sell-chip { background-color: #fef2f2; color: #991b1b; border-color: #fee2e2; }
+
+    .signal-badge {
+        display: inline-block;
+        padding: 0.15rem 0.5rem;
+        border-radius: 0.3rem;
+        font-size: 8px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    .sb-buy { background-color: #10b981; color: white; }
+    .sb-sell { background-color: #ef4444; color: white; }
+
+    #scannerLoading {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        background-color: rgba(15, 23, 42, 0.1);
+        backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-3 mt-[-32px]">
+    <!-- Compact Control Header -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between shadow-soft">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 flex items-center justify-center bg-slate-900 rounded-xl">
+                <span class="text-sm">⚡</span>
+            </div>
+            <div>
+                <h1 class="text-base font-black text-slate-900 tracking-tight">Signal Matrix</h1>
+                <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Identifying market intersections</p>
+            </div>
+            <span id="totalSignalsBadge" class="hidden ml-4 bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full text-[8px] font-black border border-slate-200 uppercase tracking-widest">
+                Found: <span id="totalSignalsCount">0</span>
+            </span>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="flex items-center gap-2">
+                <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Expected %</p>
+                <input type="number" id="scannerTarget" class="w-12 bg-slate-50 border border-slate-100 rounded-lg h-7 px-2 text-[10px] font-black text-slate-800 outline-none" value="5">
+            </div>
+            <div class="flex items-center gap-2">
+                <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Days</p>
+                <input type="number" id="holdingDays" class="w-12 bg-slate-50 border border-slate-100 rounded-lg h-7 px-2 text-[10px] font-black text-slate-800 outline-none" value="20">
+            </div>
+            <button id="refreshBtn" onclick="fetchCommonSignals()" class="h-8 px-4 bg-slate-900 text-white rounded-lg text-[9px] font-black uppercase tracking-widest hover:bg-primary transition-all active:scale-95">Refresh Matrix</button>
+        </div>
+    </div>
+
+    <!-- Results Table -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div id="scannerLoading" style="display: none;">
+            <div class="bg-white p-6 rounded-2xl shadow-xl flex items-center gap-4">
+                <div class="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                <span class="text-xs font-black uppercase tracking-widest text-slate-600">Scanning Market...</span>
+            </div>
+        </div>
+
+        <div id="scannerResults" class="overflow-x-auto" style="display: none;">
+            <table class="w-full data-table">
+                <thead>
+                    <tr>
+                        <th class="text-left w-12">#</th>
+                        <th class="text-left w-48">Asset</th>
+                        <th class="text-right w-24">Price</th>
+                        <th class="text-center w-20">Signal</th>
+                        <th class="text-left">Technical Indicators</th>
+                        <th class="text-right w-20">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsTableBody"></tbody>
+            </table>
+            <div id="noResults" class="hidden py-12 text-center">
+                <p class="text-slate-400 font-black uppercase tracking-widest text-[9px]">No overlapping signals identified.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/static/common_signals.js?v=1.0"></script>
+{% endblock %}
